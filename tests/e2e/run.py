@@ -12,6 +12,7 @@ import sys
 import time
 
 import lib
+import schedule
 from lib import (BRIDGE, COMPOSE, DOCTOR, REPO, SERVER, WORK, Report, Sim, Visitor, bridge_logs, bridge_running, compose,
                  in_synapse_image, register, seed_call_center, sh, start_synapse, synapse_config)
 
@@ -792,6 +793,7 @@ SCENARIOS = {
     "newdevice": sc_newdevice,
     "incident": sc_incident,
     "no_respondent": sc_no_respondent,
+    "schedule": lambda: schedule.run(R, STATE),
 }
 
 

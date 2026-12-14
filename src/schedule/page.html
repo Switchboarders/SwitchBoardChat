@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Horaire / Schedule</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/cedule/page.css">
+</head>
+<body>
+<div id="message" class="message" role="status">
+  <p>Chargement… / Loading…</p>
+  <noscript><p>Cette page a besoin de JavaScript. / This page needs JavaScript.</p></noscript>
+</div>
+
+<main id="app" hidden>
+  <header class="top">
+    <p id="someone-else" class="someone-else" hidden></p>
+    <div class="status">
+      <span id="lamp" class="lamp" aria-hidden="true"></span>
+      <div>
+        <h1 id="headline"></h1>
+        <p id="subline"></p>
+      </div>
+    </div>
+    <label id="line-picker" class="line-picker" hidden>
+      <span data-t="line"></span>
+      <select id="line"></select>
+    </label>
+    <p id="line-name" class="line-name" hidden></p>
+    <div id="not-admitted" class="not-admitted" hidden>
+      <p data-t="notAdmitted"></p>
+      <button type="button" id="admit" class="primary" data-t="admit"></button>
+    </div>
+    <div id="views" class="scope views" hidden>
+      <label><input type="radio" name="view" value="person" checked><span id="view-person"></span></label>
+      <label><input type="radio" name="view" value="team"><span data-t="team"></span></label>
+    </div>
+    <form id="choose" class="choose" hidden>
+      <label class="field">
+        <span data-t="someone"></span>
+        <input id="person-name" list="people" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@nom">
+      </label>
+      <button type="submit" class="secondary" data-t="open"></button>
+      <datalist id="people"></datalist>
+    </form>
+  </header>
+
+  <div id="weeks"></div>
+  <button id="more" type="button" class="more" data-t="more" hidden></button>
+
+  <details id="admin" class="admin" hidden>
+    <summary data-t="adminTitle"></summary>
+    <p class="guide"><a id="guide" target="_blank" rel="noopener" data-t="guide"></a></p>
+    <div id="person-row" class="actions" hidden>
+      <button type="button" id="remove-person" class="danger" data-t="removePerson"></button>
+      <div id="remove-person-confirm" class="actions" hidden>
+        <p class="hint" data-t="removePersonHint"></p>
+        <button type="button" id="remove-person-yes" class="danger-solid" data-t="removePerson"></button>
+        <button type="button" id="remove-person-no" class="secondary" data-t="keep"></button>
+      </div>
+    </div>
+    <form id="settings">
+      <fieldset class="mode">
+        <legend data-t="modeTitle"></legend>
+        <label class="check"><input type="radio" name="mode" value="free"><span data-t="modeFree"></span></label>
+        <label class="check"><input type="radio" name="mode" value="blocks"><span data-t="modeBlocks"></span></label>
+      </fieldset>
+      <h2 data-t="blocksTitle"></h2>
+      <ul id="block-list" class="block-list"></ul>
+      <button type="button" id="add-block" class="secondary" data-t="addBlock"></button>
+      <button type="submit" class="primary" data-t="saveSettings"></button>
+    </form>
+
+    <section id="import" class="import" hidden>
+      <h2 data-t="importTitle"></h2>
+      <p class="hint" data-t="importHint"></p>
+      <label class="field"><span data-t="importUrl"></span><input type="url" id="import-url" autocomplete="off" placeholder="https://…"></label>
+      <label class="field"><span data-t="importFile"></span><input type="file" id="import-file" accept=".ics,text/calendar"></label>
+      <button type="button" id="import-check" class="secondary" data-t="importCheck"></button>
+      <p id="import-problem" class="problem" role="alert" hidden></p>
+      <div id="import-result" hidden>
+        <p id="import-summary" class="summary"></p>
+        <button type="button" id="import-run" class="primary"></button>
+      </div>
+    </section>
+  </details>
+
+  <div class="bottom">
+    <button type="button" id="add" class="primary" data-t="addHours"></button>
+  </div>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <form id="shift-form" novalidate>
+    <div class="sheet-head">
+      <h2 id="sheet-title"></h2>
+      <button type="button" class="close" id="close">✕</button>
+    </div>
+
+    <div id="scope" class="scope" hidden>
+      <label><input type="radio" name="scope" value="one" checked><span data-t="scopeOne"></span></label>
+      <label><input type="radio" name="scope" value="following"><span data-t="scopeFollowing"></span></label>
+    </div>
+
+    <label class="field">
+      <span data-t="date"></span>
+      <input type="date" id="date" required>
+    </label>
+    <div id="quick" class="quick"></div>
+    <div id="times" class="times">
+      <label class="field"><span data-t="from"></span><input type="time" id="start" step="300" required></label>
+      <label class="field"><span data-t="to"></span><input type="time" id="end" step="300" required></label>
+    </div>
+    <p id="next-day" class="hint" data-t="nextDay" hidden></p>
+
+    <label id="weekly-row" class="check">
+      <input type="checkbox" id="weekly">
+      <span data-t="weekly"></span>
+    </label>
+    <label id="until-row" class="field" hidden>
+      <span data-t="until"></span>
+      <input type="date" id="until">
+    </label>
+    <p id="note" class="hint" hidden></p>
+
+    <p id="problem" class="problem" role="alert" hidden></p>
+    <div id="actions" class="actions">
+      <button type="submit" class="primary" id="save" data-t="save"></button>
+      <button type="button" class="danger" id="remove" data-t="remove" hidden></button>
+    </div>
+    <div id="confirm" class="actions" hidden>
+      <button type="button" class="danger-solid" id="confirm-yes"></button>
+      <button type="button" class="secondary" id="confirm-no" data-t="keep"></button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/cedule/page.js"></script>
+</body>
+</html>

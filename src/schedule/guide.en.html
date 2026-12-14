@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Schedule administrator’s guide</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/cedule/guide.css">
+</head>
+<body>
+<main>
+<p class="other"><a href="/cedule/aide" hreflang="fr" lang="fr">Français</a></p>
+<h1>Schedule administrator’s guide</h1>
+<p>You decide who may answer, and you can correct schedules. Respondents change only their own hours.</p>
+<p>Everything starts in your <strong>personal room</strong> with the bot, in Element: write a command there and the bot sends you a link to open on your phone or computer.</p>
+
+<nav aria-label="Contents">
+<ul>
+<li><a href="#admit">Admit a new person</a></li>
+<li><a href="#remove">Remove a person</a></li>
+<li><a href="#hours">Change someone’s hours</a></li>
+<li><a href="#team">See the whole team</a></li>
+<li><a href="#settings">Choose how hours are picked</a></li>
+<li><a href="#import">Bring over an old calendar</a></li>
+<li><a href="#console">In the SwitchBoard console</a></li>
+<li><a href="#problems">If something goes wrong</a></li>
+</ul>
+</nav>
+
+<h2 id="admit">Admit a new person</h2>
+<p>Only people admitted to the line can be respondents. An account on the Matrix server is not enough.</p>
+<ol>
+<li>The person needs an account on the Matrix server. If they have none, whoever runs SwitchBoard creates it in the console: <em>SwitchBoard Chat</em>, then <em>Manage Matrix server users</em>.</li>
+<li>In your personal room, write <code>!schedule @name</code>, where <code>name</code> is their account name. They are admitted, and you get a link to their schedule, where you can already enter their hours.</li>
+<li>Ask them to open their own personal room with the bot and write <code>!schedule</code> (or <code>!cedule</code> for French) to get their own link.</li>
+<li>If your organisation has the confidentiality agreement signed in Element, ask them to read it with <code>!agreement</code>, then sign it with <code>!sign First Last</code>.</li>
+</ol>
+<p><strong>If you manage several lines</strong>, <code>!schedule @name</code> does not pick the line for you. Open the link, pick the line, then tap <em>Admit as a respondent</em>.</p>
+<p>Already admitted: people SwitchBoard had put on duty in the past month, people named in the calendar when it was set up, and people whose hours are imported.</p>
+
+<h2 id="remove">Remove a person</h2>
+<p>When someone leaves the team:</p>
+<ol>
+<li>Open their schedule: <code>!schedule @name</code>, or tap their name in the <em>Team</em> view.</li>
+<li>At the bottom of the page, open <em>Settings (administrator)</em>.</li>
+<li>Tap <em>Remove from respondents</em> and confirm.</li>
+</ol>
+<p>They lose access to the line, their hours stop counting and they are no longer put on duty, within 10 minutes. Their hours are not erased: admit them again and they come back. Writing <code>!schedule @name</code> also admits them again.</p>
+
+<h2 id="hours">Change someone’s hours</h2>
+<p>Open their schedule with <code>!schedule @name</code>. A banner at the top of the page reminds you that you are changing someone else’s schedule.</p>
+<ul>
+<li><strong>Add:</strong> tap a day, or <em>Add hours</em>. Tick <em>Repeat every week</em> for a regular shift. An end earlier than the start means “the next day”.</li>
+<li><strong>Change or remove:</strong> tap the shift. For a repeating shift, choose <em>This date only</em> or <em>This date and later</em>.</li>
+<li><strong>Nobody would be on:</strong> the page warns you before leaving a hole in the schedule. You can confirm anyway.</li>
+</ul>
+<p>Changes are saved at once. Message routing follows within 10 minutes.</p>
+
+<h2 id="team">See the whole team</h2>
+<p>Write <code>!schedule</code> and choose <em>Team</em>. You see who is on now, who is signed up each day and the days with nobody. For someone who has no hours yet, type their name under <em>See or add someone’s hours</em>.</p>
+
+<h2 id="settings">Choose how hours are picked</h2>
+<p>At the bottom of the page, under <em>Settings (administrator)</em>, for each line:</p>
+<ul>
+<li><strong>Free hours:</strong> everyone picks their own start and end. The blocks you define are shortcuts.</li>
+<li><strong>Fixed blocks only:</strong> respondents can only pick one of your blocks. You, as an administrator, can enter any time.</li>
+</ul>
+<p>Tap <em>Save settings</em> after your changes.</p>
+
+<h2 id="import">Bring over an old calendar</h2>
+<p>If the line uses the SwitchBoard Chat calendar, <em>Settings (administrator)</em> lets you <em>import a calendar</em>: an iCal address (for example Google’s “secret address in iCal format”) or an <code>.ics</code> file. <em>Check</em> shows what would be copied before saving it.</p>
+<ul>
+<li>Only events titled with a Matrix name (<code>@name</code>) are copied. The people named are admitted, except those you removed.</li>
+<li>It is a copy: later changes in the old calendar do not follow.</li>
+</ul>
+
+<h2 id="console">In the SwitchBoard console</h2>
+<p>On the <em>SwitchBoard Chat Account Information</em> page:</p>
+<ul>
+<li><strong>Use the SwitchBoard Chat calendar</strong> makes SwitchBoard follow the calendar changed with <code>!schedule</code>.</li>
+<li><strong>Schedule administrators:</strong> the Matrix names of the people who can do what is described here, separated by commas. Add or remove administrators there.</li>
+<li><strong>ICS address:</strong> to see the schedule in your own calendar app, read only. Keep this address secret.</li>
+</ul>
+
+<h2 id="problems">If something goes wrong</h2>
+<dl>
+<dt>“You are not an approved respondent yet”</dt>
+<dd>Admit the person with <code>!schedule @name</code>.</dd>
+<dt>“No such account”</dt>
+<dd>Check the spelling of the name. If the person has no account, it has to be created on the Matrix server first.</dd>
+<dt>“This link no longer works”</dt>
+<dd>A link works for {{minutes}} minutes, and the previous one stops working when a new one is asked for. Write the command again. Do not forward a link: it gives your rights to whoever holds it.</dd>
+<dt>The person gets no conversations</dt>
+<dd>Check in the <em>Team</em> view that they have hours right now, and wait 10 minutes. Also ask them to write a word in their personal room: the bot checks their devices there and tells them what to fix.</dd>
+<dt>A command written in a caller’s room</dt>
+<dd>The caller does not see it, and the link arrives in your personal room.</dd>
+</dl>
+</main>
+</body>
+</html>

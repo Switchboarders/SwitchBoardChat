@@ -19,8 +19,20 @@ pub enum RoomCommand {
     End,
     /// Block an abusive web visitor, for this many days (None = the default)
     Ban(Option<u64>),
+    /// A link to change one's shifts, or for an administrator someone else's (`french` for `!cedule`)
+    Schedule { french: bool, argument: Option<Argument> },
     /// Anything else that starts with `!`
     Unknown(String),
+}
+
+/// What follows a command. It is part of a message, and messages are never logged (Quebec Law 25).
+#[derive(PartialEq)]
+pub struct Argument(pub String);
+
+impl std::fmt::Debug for Argument {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("<argument>")
+    }
 }
 
 /// None when the text is not a command (it does not start with `!` followed by a word)
@@ -44,8 +56,16 @@ pub fn parse(body: &str) -> Option<RoomCommand> {
         "aide" => RoomCommand::Help { french: true },
         "oubli" | "forget" => RoomCommand::Forget,
         "fin" | "end" => RoomCommand::End,
+        // the second spelling is "é" typed as two characters
+        "cedule" | "c\u{e9}dule" | "ce\u{301}dule" => schedule(true, rest),
+        "schedule" => schedule(false, rest),
         other => RoomCommand::Unknown(other.to_string()),
     })
+}
+
+fn schedule(french: bool, rest: &str) -> RoomCommand {
+    let argument = rest.split_once(char::is_whitespace).map(|(_, a)| a.trim()).filter(|a| !a.is_empty());
+    RoomCommand::Schedule { french, argument: argument.map(|a| Argument(a.to_string())) }
 }
 
 pub const PRIVATE_ROOM_DONE: &str = "Salle privée : les autres répondants ont été retirés de cette salle. / Private room: the other respondents were removed from this room.";
@@ -80,6 +100,22 @@ mod tests {
         assert_eq!(parse("!ban"), Some(RoomCommand::Ban(None)));
         assert_eq!(parse("!bloquer 3j"), Some(RoomCommand::Ban(Some(3))));
         assert_eq!(parse("!ban 7"), Some(RoomCommand::Ban(Some(7))));
+    }
+
+    #[test]
+    fn the_schedule_command_keeps_who_it_is_about() {
+        let parsed = |text| match parse(text) {
+            Some(RoomCommand::Schedule { french, argument }) => (french, argument.map(|a| a.0)),
+            other => panic!("{text}: {other:?}"),
+        };
+        for text in ["!cedule", "!Cédule  ", "!ce\u{301}dule"] {
+            assert_eq!(parsed(text), (true, None), "{text}");
+        }
+        assert_eq!(parsed("!schedule"), (false, None));
+        assert_eq!(parsed("!cedule @bob:x "), (true, Some("@bob:x".into())));
+        assert_eq!(parsed("!schedule Jane Doe"), (false, Some("Jane Doe".into())));
+        // nothing written after a command reaches the log
+        assert!(!format!("{:?}", parse("!cedule secret words")).contains("secret"));
     }
 
     #[test]

@@ -41,7 +41,20 @@ services:
       VERIFY_START_DELAY_SECS: "1"
       PRIVACY_OFFICER: "Responsable E2E, vie.privee@e2e.test"
       APP_DATA_DIR: /app/data
+      # self-scheduling (scenario "schedule"): nothing changes until a calendar is connected
+      SCHEDULE_PUBLIC_URL: http://127.0.0.1:18088
+      SCHEDULE_ADMINS: "@anna"
+      CALDAV_ALLOW_HTTP: "true"
     volumes:
       - ./.work/bridge:/app/data
     ports:
       - "127.0.0.1:18088:8088"
+  # A CalDAV server for the "schedule" scenario only
+  radicale:
+    image: ghcr.io/kozea/radicale@sha256:ef4532355cfefb153df6c8526ef8854becf93990c73d50c54f57726436ab0f21
+    command: ["--hosts", "0.0.0.0:5232", "--auth-type", "htpasswd", "--auth-htpasswd-filename", "/cfg/users",
+      "--auth-htpasswd-encryption", "plain"]
+    volumes:
+      - ./.work/radicale:/cfg:ro
+    ports:
+      - "127.0.0.1:15232:5232"

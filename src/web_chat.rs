@@ -393,7 +393,7 @@ pub struct ViaProxy(pub bool);
 
 /// `TRUSTED_PROXIES`: comma-separated addresses or networks (e.g. `172.18.0.0/16, ::1`) of the
 /// reverse proxy. Empty: any peer of the proxy listener counts (that listener must stay private).
-fn trusted_proxies() -> Vec<ipnet::IpNet> {
+pub(crate) fn trusted_proxies() -> Vec<ipnet::IpNet> {
     static LIST: LazyLock<Vec<ipnet::IpNet>> = LazyLock::new(|| parse_proxy_list(&env::var("TRUSTED_PROXIES").unwrap_or_default()));
     LIST.clone()
 }
@@ -408,7 +408,7 @@ fn parse_proxy_list(raw: &str) -> Vec<ipnet::IpNet> {
 
 /// The visitor's address. X-Forwarded-For is only believed on the proxy listener, from a trusted
 /// peer: on the directly reachable listener anyone could write it and dodge bans and rate limits.
-fn client_ip(headers: &HeaderMap, addr: SocketAddr, via_proxy: bool, trusted: &[ipnet::IpNet]) -> IpAddr {
+pub(crate) fn client_ip(headers: &HeaderMap, addr: SocketAddr, via_proxy: bool, trusted: &[ipnet::IpNet]) -> IpAddr {
     let peer = addr.ip();
     let peer_trusted = via_proxy && (trusted.is_empty() || trusted.iter().any(|n| n.contains(&peer)));
     if !peer_trusted {

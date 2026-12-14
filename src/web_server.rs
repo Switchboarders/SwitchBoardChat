@@ -112,6 +112,8 @@ impl WebServer {
             .layer(TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, REQUEST_TIMEOUT))
             .merge(api_routes)
             .merge(web_routes)
+            // the self-scheduling page, its API and the calendar feed (src/schedule/web.rs)
+            .merge(crate::schedule::web::routes())
             .with_state(state)
             .layer(ConcurrencyLimitLayer::new(CONCURRENT_REQUESTS_MAX))
             .layer(TraceLayer::new_for_http());
@@ -216,24 +218,24 @@ const KEY_FAILURE_WINDOW: std::time::Duration = std::time::Duration::from_secs(6
 
 /// Counts wrong keys (webhook) or tokens (admin API) per client address, so a guessing or flooding
 /// client is refused before it costs a database lookup.
-struct FailureLimiter {
+pub(crate) struct FailureLimiter {
     what: &'static str,
     map: std::sync::Mutex<std::collections::HashMap<std::net::IpAddr, (u32, std::time::Instant)>>,
 }
 
 impl FailureLimiter {
-    fn new(what: &'static str) -> Self {
+    pub(crate) fn new(what: &'static str) -> Self {
         Self { what, map: std::sync::Mutex::new(std::collections::HashMap::new()) }
     }
 
     /// True when this address has sent too many wrong keys lately
-    fn blocked(&self, ip: std::net::IpAddr, now: std::time::Instant) -> bool {
+    pub(crate) fn blocked(&self, ip: std::net::IpAddr, now: std::time::Instant) -> bool {
         let map = self.map.lock().unwrap_or_else(|e| e.into_inner());
         map.get(&ip)
             .is_some_and(|(count, since)| *count >= KEY_FAILURES_MAX && now.duration_since(*since) < KEY_FAILURE_WINDOW)
     }
 
-    fn note_failure(&self, ip: std::net::IpAddr, now: std::time::Instant) {
+    pub(crate) fn note_failure(&self, ip: std::net::IpAddr, now: std::time::Instant) {
         let mut map = self.map.lock().unwrap_or_else(|e| e.into_inner());
         if map.len() > 10_000 {
             map.retain(|_, (_, since)| now.duration_since(*since) < KEY_FAILURE_WINDOW);

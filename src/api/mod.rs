@@ -4,6 +4,7 @@ pub mod delete_call_center;
 pub mod update_call_center;
 
 pub mod broadcast_message;
+pub mod calendar;
 pub mod change_respondents;
 pub mod erase_caller;
 pub mod web_unban;
@@ -195,6 +196,10 @@ pub async fn execute_command(
                         payload,
                     )
                     .await;
+                }
+                "calendar_status" | "use_calendar" | "get_calendar" | "import_calendar" | "set_calendar_admins" => {
+                    let command = command.to_string();
+                    return calendar::calendar_command(&command, call_center_id, &client, payload.clone()).await;
                 }
                 "list_agreement_signatures" => {
                     return agreement::list_agreement_signatures(privilege_level, token, call_center_id, payload).await;

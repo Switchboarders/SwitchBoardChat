@@ -53,15 +53,50 @@ const OCCASIONAL_COMMANDS: [(&str, &str, &str); 4] = [
     ),
 ];
 
+/// Listed only when self-scheduling is set up (src/schedule)
+const SCHEDULE_COMMANDS: [(&str, &str, &str); 1] = [(
+    "!cedule / !schedule",
+    "changer vos heures de réponse (un lien arrive dans votre salle personnelle) ; administrateur : !cedule @nom",
+    "change the times you answer (a link arrives in your personal room); administrators: !schedule @name",
+)];
+
+/// For a schedule administrator: how to admit people, and where the guide is. None for anyone else.
+fn admin_help(user: &str, own_server: &str, french: bool) -> Option<String> {
+    let base = crate::schedule::public_url().filter(|_| crate::schedule::enabled())?;
+    let admins = crate::schedule::Admins::load(own_server);
+    admins.everyone().contains(user).then(|| format_admin_help(&base, french))
+}
+
+fn format_admin_help(base: &str, french: bool) -> String {
+    if french {
+        format!(
+            "Administrateur de la cédule :\n\
+             \x20 !cedule @nom : admettre une personne comme répondante, ou voir et changer ses heures\n\
+             \x20 Votre guide : {base}/cedule/aide\n"
+        )
+    } else {
+        format!(
+            "Schedule administrator:\n\
+             \x20 !schedule @name: admit someone as a respondent, or see and change their hours\n\
+             \x20 Your guide: {base}/cedule/help\n"
+        )
+    }
+}
+
 /// Builds the help message listing every command and every macro of the call center
-pub fn get_help_text(id_call_center: u64, french: bool) -> String {
+pub fn get_help_text(id_call_center: u64, french: bool, reader: &str, own_server: &str) -> String {
     let macros = DbManager::new()
         .get_all_macros_by_call_center_id(&id_call_center)
         .unwrap_or_else(|err| {
             error!("Database error : {err}");
             Vec::new()
         });
-    format_help(french, macros)
+    let mut text = format_help(french, macros);
+    if let Some(admin) = admin_help(reader, own_server, french) {
+        text.push_str("\n\n");
+        text.push_str(admin.trim_end());
+    }
+    text
 }
 
 /// Answer to a conversation command (!ok, !stop, ...) typed in a respondent's personal room
@@ -70,7 +105,7 @@ pub const CONVERSATION_ONLY: &str = "Cette commande s'utilise dans une salle de 
 /// Help shown in a respondent's personal room (verification and confidentiality agreement):
 /// the commands of that room, then the conversation commands and the macros of each of
 /// the respondent's call centers (`(call center number, macros)`)
-pub fn get_user_room_help_text(respondant_username: &str, french: bool) -> String {
+pub fn get_user_room_help_text(respondant_username: &str, french: bool, own_server: &str) -> String {
     let db_manager = DbManager::new();
     let db_error = |err: rusqlite::Error| {
         error!("Database error : {err}");
@@ -99,7 +134,12 @@ pub fn get_user_room_help_text(respondant_username: &str, french: bool) -> Strin
             });
         groups.push((number, macros));
     }
-    format_user_room_help(french, groups)
+    let text = format_user_room_help(french, groups);
+    match admin_help(respondant_username, own_server, french) {
+        // first: it is what an administrator looks for, and many of them answer no line
+        Some(admin) => format!("{admin}\n{text}"),
+        None => text,
+    }
 }
 
 fn format_user_room_help(french: bool, groups: Vec<(u64, Vec<Macro>)>) -> String {
@@ -222,6 +262,9 @@ fn push_macros(text: &mut String, french: bool, mut macros: Vec<Macro>) {
 fn push_all_commands(text: &mut String, french: bool) {
     text.push_str(if french { "Commandes :\n" } else { "Commands:\n" });
     push_commands(text, french, &FREQUENT_COMMANDS);
+    if crate::schedule::enabled() {
+        push_commands(text, french, &SCHEDULE_COMMANDS);
+    }
     text.push_str(if french { "Plus rarement :\n" } else { "Less often:\n" });
     push_commands(text, french, &OCCASIONAL_COMMANDS);
 }
@@ -322,6 +365,14 @@ mod tests {
 
         assert!(format_user_room_help(true, vec![]).contains("aucune macro"));
         assert!(CONVERSATION_ONLY.contains(" / "));
+    }
+
+    #[test]
+    fn test_admin_help_points_to_the_guide_in_the_readers_language() {
+        let french = format_admin_help("https://chat.example.org", true);
+        assert!(french.contains("!cedule @nom") && french.contains("https://chat.example.org/cedule/aide"));
+        let english = format_admin_help("https://chat.example.org", false);
+        assert!(english.contains("!schedule @name") && english.contains("https://chat.example.org/cedule/help"));
     }
 
     #[test]

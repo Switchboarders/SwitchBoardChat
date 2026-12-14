@@ -17,6 +17,9 @@ use std::env;
 use std::time::SystemTime;
 use tracing::{debug, error, info};
 
+/// Self-scheduling tables (src/schedule)
+mod schedule;
+
 pub struct DbManager {
     path: PathBuf,
 }
@@ -103,6 +106,12 @@ impl DbManager {
         }
         let path: PathBuf = (db_folder + "users.db").into();
         Self { path }
+    }
+
+    /// A second handle on the database of a test
+    #[cfg(test)]
+    pub(crate) fn at(path: &std::path::Path) -> Self {
+        Self { path: path.to_path_buf() }
     }
 
     /// Logs the current database path
@@ -433,6 +442,7 @@ impl DbManager {
          )",
             (),
         )?;
+        Self::create_schedule_tables(&conn)?;
         Self::migrate_law25(&conn)?;
         self.seal_call_center_tokens()?;
         // Create admin account
@@ -512,6 +522,8 @@ impl DbManager {
             "DELETE FROM web_pairing WHERE id_call_center IN (SELECT id_call_center FROM call_center WHERE sb_chat_api_token_hashed = ?1)",
             params![hashed],
         )?;
+        // and its calendar connection (with the password or sign-in it holds)
+        Self::delete_schedule_of_token(&conn, &hashed)?;
         conn.execute("DELETE FROM call_center WHERE sb_chat_api_token_hashed = ?1", params![hashed])?;
         crate::web_sites::reload();
         Ok(())
@@ -1904,7 +1916,7 @@ fn dst_hash_of(send_message_url: &str) -> Option<i64> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     fn columns(conn: &Connection, table: &str) -> Vec<String> {
@@ -1915,7 +1927,7 @@ mod tests {
             .collect()
     }
 
-    fn temp_db(name: &str) -> (DbManager, std::path::PathBuf) {
+    pub(crate) fn temp_db(name: &str) -> (DbManager, std::path::PathBuf) {
         crypto::init_test_env();
         let dir = std::env::temp_dir().join(format!("sbchat-{name}-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();

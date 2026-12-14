@@ -20,6 +20,7 @@ mod retention;
 mod room_purge;
 mod room_commands;
 mod rooms;
+mod schedule;
 mod toqueuemanager;
 mod userroom;
 mod utils;
@@ -62,6 +63,9 @@ use tracing_subscriber::{EnvFilter, fmt, layer::SubscriberExt, util::SubscriberI
 async fn main() -> anyhow::Result<()> {
     // Subcommands for the installer: run once and exit, without starting the bridge or logging
     if let Some(command) = std::env::args().nth(1) {
+        if command.starts_with("schedule-") {
+            return schedule::setup::run(&command, std::env::args().nth(2)).await;
+        }
         return run_subcommand(&command);
     }
     // The worker guard must be kept here otherwise, they are dropped and init tracing won't work
@@ -201,6 +205,8 @@ async fn main() -> anyhow::Result<()> {
     });
     // Reminders for conversations nobody has answered yet
     tokio::spawn(attention::run(session.clone().get_client().await));
+    // Self-scheduling administrators need a room with the bot to type the command in
+    tokio::spawn(schedule::commands::give_admins_a_room(session.clone().get_client().await));
     // SMS conversations expire too (SMS_IDLE_RETENTION_DAYS)
     tokio::spawn(retention::run(session.clone().get_client().await));
     let verify_new_users_twice_every_minute = every(30).seconds().perform(move || {

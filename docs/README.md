@@ -4,6 +4,7 @@
 
 | Document | For |
 |---|---|
+| [schedule.md](schedule.md) | respondents edit their own schedule on their phone (`!cedule` / `!schedule`), in Google, Outlook or CalDAV |
 | [web-chat.md](web-chat.md) | the web chat channel: how it works, configuration, respondent commands, HTTP API, troubleshooting |
 | [encryption-recovery.md](encryption-recovery.md) | rules and runbook when respondents' messages vanish (bridge keys out of step with Synapse), with the `scripts/` and `tools/crypto-doctor` helpers |
 | [respondent-troubleshooting.md](respondent-troubleshooting.md) | a plain-language page for respondents when a reply does not arrive (copy it to your volunteers) |

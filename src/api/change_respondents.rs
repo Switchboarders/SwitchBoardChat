@@ -79,6 +79,13 @@ pub async fn change_respondents(
                 }
             }
 
+            // Someone an administrator removed from the line stays off it, whatever its calendar says
+            // (src/schedule)
+            match db_manager.schedule_removed(call_center_id) {
+                Ok(removed) => validated_respondent.retain(|user| !removed.contains(user)),
+                Err(err) => error!("Database error : {err}"),
+            }
+
             info!(
                 "Changing to the following respondents : {:?}",
                 validated_respondent

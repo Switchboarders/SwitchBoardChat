@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Guide de l’administrateur de la cédule</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/cedule/guide.css">
+</head>
+<body>
+<main>
+<p class="other"><a href="/cedule/help" hreflang="en" lang="en">English</a></p>
+<h1>Guide de l’administrateur de la cédule</h1>
+<p>Vous décidez qui peut répondre et vous pouvez corriger les horaires. Les répondants, eux, ne changent que leurs propres heures.</p>
+<p>Tout part de votre <strong>salle personnelle</strong> avec le robot, dans Element : vous y écrivez une commande et il vous envoie un lien à ouvrir sur votre téléphone ou votre ordinateur.</p>
+
+<nav aria-label="Sommaire">
+<ul>
+<li><a href="#admettre">Admettre une nouvelle personne</a></li>
+<li><a href="#retirer">Retirer une personne</a></li>
+<li><a href="#heures">Changer les heures de quelqu’un</a></li>
+<li><a href="#equipe">Voir toute l’équipe</a></li>
+<li><a href="#reglages">Choisir comment les heures se prennent</a></li>
+<li><a href="#importer">Reprendre un ancien agenda</a></li>
+<li><a href="#console">Dans la console SwitchBoard</a></li>
+<li><a href="#problemes">En cas de problème</a></li>
+</ul>
+</nav>
+
+<h2 id="admettre">Admettre une nouvelle personne</h2>
+<p>Seules les personnes admises sur la ligne peuvent être répondantes. Avoir un compte sur le serveur Matrix ne suffit pas.</p>
+<ol>
+<li>La personne doit avoir un compte sur le serveur Matrix. Sinon, la personne responsable de SwitchBoard le crée dans la console : <em>SwitchBoard Chat</em>, puis <em>Gérer les utilisateurs du serveur Matrix</em>.</li>
+<li>Dans votre salle personnelle, écrivez <code>!cedule @nom</code>, où <code>nom</code> est son nom de compte. La personne est admise et vous recevez un lien vers son horaire, où vous pouvez déjà inscrire ses heures.</li>
+<li>Demandez-lui d’ouvrir sa salle personnelle avec le robot et d’écrire <code>!cedule</code> (ou <code>!schedule</code> en anglais) pour recevoir son propre lien.</li>
+<li>Si votre organisme fait signer l’entente de confidentialité dans Element, demandez-lui de la lire avec <code>!entente</code>, puis de la signer avec <code>!signer Prénom Nom</code>.</li>
+</ol>
+<p><strong>Si vous gérez plusieurs lignes</strong>, <code>!cedule @nom</code> ne choisit pas la ligne à votre place. Ouvrez le lien, choisissez la ligne, puis touchez <em>Admettre comme répondant</em>.</p>
+<p>Sont déjà admises : les personnes que SwitchBoard avait mises de garde dans le dernier mois, celles nommées dans l’agenda au moment de sa mise en place, et celles dont les heures sont importées.</p>
+
+<h2 id="retirer">Retirer une personne</h2>
+<p>Quand quelqu’un quitte l’équipe :</p>
+<ol>
+<li>Ouvrez son horaire : <code>!cedule @nom</code>, ou touchez son nom dans la vue <em>Équipe</em>.</li>
+<li>Au bas de la page, ouvrez <em>Réglages (administrateur)</em>.</li>
+<li>Touchez <em>Retirer des répondants</em> et confirmez.</li>
+</ol>
+<p>La personne perd l’accès à la ligne, ses heures ne comptent plus et elle n’est plus mise de garde, dans les 10 minutes. Ses heures ne sont pas effacées : si vous l’admettez de nouveau, elles reviennent. Écrire <code>!cedule @nom</code> l’admet aussi de nouveau.</p>
+
+<h2 id="heures">Changer les heures de quelqu’un</h2>
+<p>Ouvrez son horaire avec <code>!cedule @nom</code>. Un bandeau en haut de la page rappelle que vous modifiez l’horaire d’une autre personne.</p>
+<ul>
+<li><strong>Ajouter :</strong> touchez un jour, ou <em>Ajouter des heures</em>. Cochez <em>Répéter chaque semaine</em> pour une plage régulière. Une fin plus tôt que le début veut dire « le lendemain ».</li>
+<li><strong>Changer ou retirer :</strong> touchez la plage. Pour une plage qui se répète, choisissez <em>Cette date seulement</em> ou <em>Cette date et les suivantes</em>.</li>
+<li><strong>Personne ne répondrait :</strong> la page vous avertit avant de laisser un trou dans l’horaire. Vous pouvez confirmer quand même.</li>
+</ul>
+<p>Les changements sont enregistrés tout de suite. L’acheminement des messages suit d’ici 10 minutes.</p>
+
+<h2 id="equipe">Voir toute l’équipe</h2>
+<p>Écrivez <code>!cedule</code> et choisissez <em>Équipe</em>. Vous voyez qui répond en ce moment, qui est inscrit chaque jour et les jours où il n’y a personne. Pour quelqu’un qui n’a pas encore d’heures, écrivez son nom sous <em>Voir ou ajouter les heures de quelqu’un</em>.</p>
+
+<h2 id="reglages">Choisir comment les heures se prennent</h2>
+<p>Au bas de la page, sous <em>Réglages (administrateur)</em>, pour chaque ligne :</p>
+<ul>
+<li><strong>Heures libres :</strong> chacun choisit son début et sa fin. Les plages que vous définissez servent de raccourcis.</li>
+<li><strong>Plages fixes seulement :</strong> les répondants ne peuvent que choisir l’une de vos plages. Vous, comme administrateur, pouvez inscrire n’importe quelle heure.</li>
+</ul>
+<p>Touchez <em>Enregistrer les réglages</em> après vos changements.</p>
+
+<h2 id="importer">Reprendre un ancien agenda</h2>
+<p>Si la ligne utilise l’agenda de SwitchBoard Chat, <em>Réglages (administrateur)</em> permet d’<em>importer un agenda</em> : une adresse iCal (par exemple « l’adresse secrète au format iCal » de Google) ou un fichier <code>.ics</code>. <em>Vérifier</em> montre ce qui serait copié avant de l’enregistrer.</p>
+<ul>
+<li>Seuls les événements dont le titre est un nom Matrix (<code>@nom</code>) sont copiés. Les personnes nommées sont admises, sauf celles que vous avez retirées.</li>
+<li>C’est une copie : ce qui change ensuite dans l’ancien agenda ne suit pas.</li>
+</ul>
+
+<h2 id="console">Dans la console SwitchBoard</h2>
+<p>Sur la page <em>Informations SwitchBoard Chat du compte</em> :</p>
+<ul>
+<li><strong>Utiliser l’agenda de SwitchBoard Chat</strong> fait suivre à SwitchBoard l’agenda modifié avec <code>!cedule</code>.</li>
+<li><strong>Administrateurs de la cédule :</strong> les noms Matrix des personnes qui peuvent faire ce qui est décrit ici, séparés par des virgules. Ajoutez ou retirez des administrateurs à cet endroit.</li>
+<li><strong>Adresse ICS :</strong> pour voir l’horaire dans votre application d’agenda, en lecture seule. Gardez cette adresse secrète.</li>
+</ul>
+
+<h2 id="problemes">En cas de problème</h2>
+<dl>
+<dt>« Vous ne faites pas encore partie des répondants admis »</dt>
+<dd>Admettez la personne avec <code>!cedule @nom</code>.</dd>
+<dt>« Compte introuvable »</dt>
+<dd>Vérifiez l’orthographe du nom. Si la personne n’a pas de compte, il faut d’abord le créer sur le serveur Matrix.</dd>
+<dt>« Ce lien n’est plus valide »</dt>
+<dd>Un lien fonctionne {{minutes}} minutes et le précédent cesse de fonctionner quand on en demande un nouveau. Écrivez la commande de nouveau. Ne transférez pas un lien : il donne vos droits à la personne qui le détient.</dd>
+<dt>La personne ne reçoit pas les conversations</dt>
+<dd>Vérifiez dans la vue <em>Équipe</em> qu’elle a bien des heures en ce moment et attendez 10 minutes. Demandez-lui aussi d’écrire un mot dans sa salle personnelle : le robot y vérifie ses appareils et lui dit quoi corriger.</dd>
+<dt>Une commande écrite dans la salle d’un appelant</dt>
+<dd>L’appelant ne la voit pas et le lien arrive dans votre salle personnelle.</dd>
+</dl>
+</main>
+</body>
+</html>

@@ -4,6 +4,7 @@
 
 | Document | Pour |
 |---|---|
+| [schedule.md](schedule.md) | les répondants modifient leur horaire sur leur téléphone (`!cedule` / `!schedule`), dans Google, Outlook ou CalDAV |
 | [web-chat.md](web-chat.md) | le canal de clavardage Web : fonctionnement, configuration, commandes des répondants, API HTTP, dépannage |
 | [encryption-recovery.md](encryption-recovery.md) | règles et marche à suivre quand les messages des répondants disparaissent (clés de la passerelle désynchronisées de Synapse), avec les outils `scripts/` et `tools/crypto-doctor` |
 | [respondent-troubleshooting.md](respondent-troubleshooting.md) | une page en langage simple pour les répondants quand une réponse n’arrive pas (à transmettre à vos bénévoles) |

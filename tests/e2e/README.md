@@ -38,6 +38,7 @@ Needs Docker, Python 3, Node 18+, Rust. The widget scenario needs the plugin rep
 | commands | `!help`, `!aide`, unknown command, `#macro`, `!stop`, `!ok` (others removed) always answer visibly |
 | end | `!fin` and the visitor's end both remove the room for every respondent |
 | typing | a chat where someone types gets no reminder; the quiet one does (takes ~90 s) |
+| schedule | `!cedule` / `!schedule` links (also from a caller's room), shifts added, changed and removed in a CalDAV calendar (Radicale), coverage warning, fixed blocks, an administrator for someone else, refusals, the ICS feed SwitchBoard reads; needs `bringup` only |
 | restart | the bridge restarts: chats keep working, crypto check OK |
 | stray_device | a device of the bridge is left unsigned (an earlier login): the startup check names it (in Element X it blocks volunteers' messages: "has unverified devices"); once it is signed out the check is clean |
 | verification | one emoji confirmation verifies a person; the bridge then says ALL their devices are verified |

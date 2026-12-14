@@ -1,0 +1,44 @@
+/* The administrator's guide: the schedule page's colours, set for reading */
+:root {
+  --ground: #e9eef1;
+  --panel: #ffffff;
+  --ink: #13283c;
+  --quiet: #526676;
+  --line: #d3dde3;
+  --cord: #17617c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0f1c28;
+    --panel: #172838;
+    --ink: #e8f0f5;
+    --quiet: #9db2c1;
+    --line: #2b4052;
+    --cord: #6cc0db;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 1.05rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; background: var(--panel); min-height: 100vh; overflow-wrap: anywhere; }
+h1 { font-size: 1.7rem; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; margin: 0.5rem 0 1rem; }
+h2 { font-size: 1.25rem; line-height: 1.25; margin: 2.25rem 0 0.75rem; padding-top: 1rem; border-top: 1px solid var(--line); text-wrap: balance; }
+p, ul, ol, dl { margin: 0 0 0.85rem; }
+ul, ol { padding-left: 1.35rem; }
+li { margin-bottom: 0.4rem; }
+a { color: var(--cord); }
+.other { text-align: right; margin: 0; font-size: 0.95rem; }
+nav ul { list-style: none; padding: 0.25rem 0 0; margin: 1.25rem 0 0; }
+nav li { margin: 0; }
+nav a { display: block; padding: 0.45rem 0; font-weight: 600; }
+code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.95em; background: var(--ground); border-radius: 0.3rem; padding: 0.1rem 0.35rem; }
+em { font-style: normal; font-weight: 650; }
+dt { font-weight: 650; margin-top: 1rem; }
+dd { margin: 0.25rem 0 0; color: var(--quiet); }
+
+@media print {
+  body, main { background: #fff; color: #000; }
+  nav, .other { display: none; }
+}

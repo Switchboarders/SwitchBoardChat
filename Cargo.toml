@@ -41,3 +41,8 @@ email_address = "0.2.9"
 dotenvy = "0.15"
 aes-gcm = "0.10"
 ipnet = "2"
+# Self-scheduling (src/schedule): repeating events, CalDAV XML, Google service account signature
+rrule = "0.14"
+roxmltree = "0.21"
+aws-lc-rs = "1"
+base64 = "0.22"

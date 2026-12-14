@@ -102,6 +102,22 @@ Sans l’un ou l’autre, les salles sont seulement quittées et oubliées, et l
 dans le journal. Les clés des salles purgées restent dans le magasin cryptographique de la passerelle, mais
 sans les événements elles ne déchiffrent plus rien.
 
+### Horaire en libre-service (renseignements des répondants)
+
+Là où `!cedule` est en place ([schedule.md](schedule.md)), le nom Matrix et les heures des répondants sont
+conservés dans un agenda par comité :
+
+- **agenda intégré :** dans la base de données de la passerelle (sans chiffrement autre que celui du disque,
+  comme les autres noms de comptes), jusqu’à ce que la plage soit retirée sur la page ou que le comité soit
+  supprimé ; les plages passées ne sont pas purgées automatiquement. Une importation ne copie que les noms, les
+  heures et les répétitions.
+- **Google, Microsoft ou un hébergeur CalDAV :** là-bas (possiblement hors du Québec : à inclure dans
+  l’évaluation du transfert). La passerelle ne conserve aucune plage.
+
+La passerelle conserve aussi les accès à l’agenda (chiffrés), les plages fixes, le nom Matrix des répondants admis ou
+retirés et, pendant 30 minutes, une empreinte de chaque lien avec la personne qui l’a demandé. Aucun renseignement
+sur les appelants n’est en cause. Les journaux disent qui a changé les heures de qui.
+
 ## 6. Procédure en cas d’incident (aperçu)
 
 1. Contenir : arrêtez la passerelle (`docker compose stop`); renouveler `PHONE_ENC_KEY` ne suffit *pas*

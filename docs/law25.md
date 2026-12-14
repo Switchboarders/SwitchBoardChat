@@ -94,6 +94,21 @@ respondents' clients see the removal first; a restart within that delay leaves t
 Without either, rooms are only left and forgotten, and the bridge logs a warning once. The keys of
 purged rooms stay in the bridge's crypto store, but without the events they decrypt nothing.
 
+### Self-scheduling (respondents' data)
+
+Where `!cedule` is set up ([schedule.md](schedule.md)), respondents' Matrix names and hours are kept in one
+calendar per committee:
+
+- **built-in calendar:** in the bridge's own database (not encrypted beyond the disk, like other account names),
+  until the shift is removed on the page or the committee is deleted; past shifts are not purged automatically.
+  An import copies only names, times and repeats.
+- **Google, Microsoft or a CalDAV host:** there (possibly outside Quebec: include it in the assessment of
+  transfer). The bridge keeps no shift.
+
+The bridge also keeps the calendar's credentials (encrypted), the blocks, the Matrix names of the admitted and of the removed respondents and,
+for 30 minutes, a hash of each page link with who asked for it. No information about callers is involved. The
+logs name who changed whose hours.
+
 ## 6. Incident procedure (outline)
 
 1. Contain: stop the bridge (`docker compose stop`), rotate `PHONE_ENC_KEY` is *not* enough

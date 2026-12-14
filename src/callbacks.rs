@@ -4,6 +4,7 @@ use crate::db_manager::DbManager;
 use crate::deny_list;
 use crate::help;
 use crate::room_commands::{self, RoomCommand};
+use crate::schedule;
 use crate::web_chat;
 use crate::verification::UserVerificationHandler;
 use crate::voip_ms::VoipMs;
@@ -17,7 +18,7 @@ use matrix_sdk::{
     ruma::events::room::{
         encrypted::OriginalSyncRoomEncryptedEvent,
         member::StrippedRoomMemberEvent,
-        message::{MessageType, OriginalSyncRoomMessageEvent},
+        message::{MessageType, OriginalSyncRoomMessageEvent, RoomMessageEventContent},
     },
 };
 use tokio::time;
@@ -92,6 +93,19 @@ pub async fn on_room_message(
         Some(respondant_username) => {
             // The confidentiality agreement is read and signed here too (src/agreement.rs)
             if let MessageType::Text(text) = &event.content.msgtype {
+                // A personal room has one owner: a schedule link must not be made for anyone else
+                if let Some(RoomCommand::Schedule { french, argument }) = room_commands::parse(&text.body) {
+                    if event.sender.as_str() == respondant_username {
+                        let client = client.clone();
+                        let mentions = mentioned_users(&event.content);
+                        tokio::spawn(async move {
+                            let argument = argument.as_ref().map(|a| a.0.as_str());
+                            let answer = schedule::commands::answer(&client, &respondant_username, argument, &mentions, french).await;
+                            reply(&client, &room_id, &answer).await;
+                        });
+                    }
+                    return;
+                }
                 if let Some(command) = crate::agreement::parse(&text.body) {
                     let ts = i64::from(event.origin_server_ts.as_secs());
                     tokio::spawn(crate::agreement::handle(
@@ -110,7 +124,7 @@ pub async fn on_room_message(
                     info!("Command in a personal room: {command:?}");
                     let answer = match command {
                         RoomCommand::Help { french } => {
-                            help::get_user_room_help_text(&respondant_username, french)
+                            help::get_user_room_help_text(&respondant_username, french, &crate::api::own_server_name(&client))
                         }
                         RoomCommand::Unknown(word) => room_commands::unknown(&word),
                         _ => help::CONVERSATION_ONLY.to_string(),
@@ -163,6 +177,19 @@ pub async fn on_room_message(
     let is_web = web_chat::is_web_did(caller_did);
     // Commands first, for web chats and SMS alike: every one gets a visible answer in the room
     if let Some(command) = room_commands::parse(&text_content.body) {
+        // The link goes to the sender's personal room: others read this one
+        if let RoomCommand::Schedule { french, argument } = command {
+            // (the text was moved out of the content: only its mentions are left to borrow)
+            let mentions = event.content.mentions.iter().flat_map(|m| m.user_ids.iter().map(|u| u.to_string())).collect();
+            let sender = event.sender.to_string();
+            tokio::spawn(async move {
+                let argument = argument.map(|a| a.0);
+                if let Some(notice) = schedule::commands::from_conversation_room(client.clone(), sender, argument, mentions, french).await {
+                    reply(&client, &room_id, notice).await;
+                }
+            });
+            return;
+        }
         run_command(
             command,
             is_web,
@@ -286,6 +313,11 @@ pub async fn on_room_message(
         println!("message sent");
     }*/
 }
+/// The users a message names, as Element records them
+fn mentioned_users(content: &RoomMessageEventContent) -> Vec<String> {
+    content.mentions.iter().flat_map(|m| m.user_ids.iter().map(|u| u.to_string())).collect()
+}
+
 /// Posts a text in the room (errors are only logged)
 async fn reply(client: &Client, room_id: &str, text: &str) {
     if let Err(err) = rooms::send_message_to_room_using_id(client.clone(), text, room_id).await {
@@ -326,7 +358,8 @@ async fn run_command(
         }
         RoomCommand::Help { french } => {
             // !aide answers in French, !help in English
-            let help_text = help::get_help_text(call_center_id, french);
+            let own_server = crate::api::own_server_name(client);
+            let help_text = help::get_help_text(call_center_id, french, sender.as_str(), &own_server);
             reply(client, &room_id, &help_text).await;
         }
         RoomCommand::Stop => {
@@ -382,6 +415,8 @@ async fn run_command(
                 reply(client, &room_id, room_commands::WEB_ONLY).await;
             }
         }
+        // handled before this function: it answers in the personal room
+        RoomCommand::Schedule { .. } => {}
         RoomCommand::Unknown(word) => {
             reply(client, &room_id, &room_commands::unknown(&word)).await;
         }
