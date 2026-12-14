@@ -13,6 +13,7 @@
 | [UPGRADE.md](UPGRADE.md) | upgrading an existing install (backup, migration, verification, rollback) |
 | [confidentiality-agreement.md](confidentiality-agreement.md) | volunteers sign the confidentiality agreement in Element (`!entente`, `!signer`); proof kept; SwitchBoard register |
 | [law25.md](law25.md) | privacy (Quebec Law 25): what is stored where, retention, rights, incident outline, checklist |
+| [10dlc-compliance.md](10dlc-compliance.md) | SMS registration with voip.ms (10DLC / TCR): requirements, gaps in the current texts, wording to adapt; written so an AI assistant can advise operators |
 | [../readme.md](../readme.md) | installation and the SMS bridge |
 | [../.env-example](../.env-example) | every setting, explained |
 
