@@ -72,6 +72,11 @@ Volunteer flow (SwitchBoard, `modules/telephonie/RappelsSms.php`, a separate rep
 on-call calendar, French source strings (gettext translations may exist):
 `{name} vous êtes cédulé demain le {DD} : {slots}` and `{name} vous êtes cédulé dans la prochaine heure de {slots}`.
 
+**A volunteer's STOP does not stop the reminders** (checked in the code on 2026-12-14). SwitchBoard keeps no opt-out
+list and does not read SwitchBoardChat's. A volunteer who answers STOP on a number connected to SwitchBoardChat gets
+the "no more messages" confirmation, and the reminders keep coming. Until this is fixed, do not add opt-out wording to
+the reminders; to stop them, a coordinator removes the `*` and `!` marks from that person's calendar entries.
+
 ## 3. Requirements and gaps
 
 From the voip.ms 10DLC Vetting Checklist (Dec 2026). "Partial" and "Gap" need action before submitting.
@@ -81,7 +86,7 @@ From the voip.ms 10DLC Vetting Checklist (Dec 2026). "Partial" and "Gap" need ac
 | Opt-in message with brand name, message frequency, "Message and data rates may apply", HELP and STOP | **Partial**: has STOP, HELP and retention; no brand name, frequency or rates | Rewrite the first-contact notice (section 4) |
 | Opt-out keywords, and a confirmation with the brand name saying no further messages will come | **Partial**: keywords and confirmation exist; no brand name | Add the brand name |
 | HELP keywords, and a reply with brand name and a phone, email or website | **Gap** by default | Set a `help` macro in every call center (section 4) |
-| Reminders to volunteers identify the brand and tell how to opt out | **Gap** | Add brand name and STOP wording; verify how a volunteer's STOP is handled (section 9) |
+| Reminders to volunteers identify the brand and tell how to opt out | **Gap** | Make STOP really stop the reminders (section 2), then add brand name and STOP wording |
 | Sample messages: brand name in each, at least one with opt-out wording, one per use case if mixed | To prepare | Section 5 |
 | Call to action / message flow describing every opt-in method, with proof | To prepare | Section 5 |
 | Website, with a privacy policy and terms pages linked in the form | Operator's site | Section 6 |
@@ -103,7 +108,7 @@ by voip.ms): keep texts short.
 | Respondent `!stop` | `{BRAND}: as requested, you're unsubscribed. START to resume. / À votre demande, désabonné. REPRENDRE pour revenir.` | 126 |
 | HELP reply (the `help` macro) | `{BRAND}: for help call {PHONE}. Msg & data rates may apply. STOP to opt out. / Aide : {PHONE}. ARRET pour vous désabonner.` | 144 |
 | Welcome macro | Start with `{BRAND}:` so the first message names the sender | |
-| Volunteer reminder | `{BRAND}: {name}, vous êtes cédulé demain le {DD} : {slots}. ARRET = plus de rappels / STOP = no more reminders` | about 125 |
+| Volunteer reminder (not before STOP is honored, section 2) | `{BRAND}: {name}, vous êtes cédulé demain le {DD} : {slots}. ARRET = plus de rappels / STOP = no more reminders` | about 125 |
 
 ## 5. Campaign form: answers to prepare
 
@@ -171,7 +176,8 @@ policy or terms pages that lack the SMS clauses above; samples that differ from 
 - Whether 10DLC registration applies to traffic that stays between Canadian numbers (the voip.ms wiki does not say).
 - Delivery limits of Low Volume Mixed, and whether Charity is open to a Canadian non-profit.
 - Whether voip.ms accepts the NEQ in place of a BN or a DUNS.
-- How a volunteer's STOP, sent in reply to a reminder, is handled, and whether it reaches the SwitchBoardChat webhook.
+- Whether each number's voip.ms SMS callback points at SwitchBoardChat (without it, a volunteer's STOP is not even
+  seen; see section 2).
 - The exact text of each call center's welcome, "no respondent" and `help` macros.
 - Law 25, Canadian anti-spam rules and language requirements are separate from carrier registration: ask a lawyer.
 

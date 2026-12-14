@@ -80,6 +80,12 @@ Flux des bénévoles (SwitchBoard, `modules/telephonie/RappelsSms.php`, un autre
 l'agenda de garde, textes sources en français (des traductions gettext peuvent exister) :
 `{nom} vous êtes cédulé demain le {JJ} : {plages}` et `{nom} vous êtes cédulé dans la prochaine heure de {plages}`.
 
+**Le STOP d'un bénévole n'arrête pas les rappels** (vérifié dans le code le 2026-12-14). SwitchBoard ne tient aucune
+liste de désabonnement et ne lit pas celle de SwitchBoardChat. Un bénévole qui répond STOP à un numéro relié à
+SwitchBoardChat reçoit la confirmation « plus aucun message », et les rappels continuent. Tant que ce n'est pas
+corrigé, n'ajoutez pas de mention de désabonnement aux rappels; pour les arrêter, un coordonnateur retire les marques
+`*` et `!` des entrées d'agenda de la personne.
+
 ## 3. Exigences et écarts
 
 Selon la liste de vérification 10DLC de voip.ms (déc. 2026). « Partiel » et « Écart » demandent une action avant la
@@ -90,7 +96,7 @@ soumission.
 | Message d'inscription avec le nom de la marque, la fréquence des messages, « Message and data rates may apply », HELP et STOP | **Partiel** : STOP, HELP et conservation présents; ni nom de marque, ni fréquence, ni frais | Réécrire l'avis de premier contact (section 4) |
 | Mots-clés de désabonnement, et confirmation avec le nom de la marque disant qu'aucun autre message ne viendra | **Partiel** : mots-clés et confirmation présents; pas de nom de marque | Ajouter le nom de la marque |
 | Mots-clés d'aide, et réponse avec le nom de la marque et un téléphone, un courriel ou un site | **Écart** par défaut | Définir une macro `help` dans chaque centre d'appels (section 4) |
-| Les rappels aux bénévoles nomment la marque et disent comment se désabonner | **Écart** | Ajouter le nom de la marque et la mention STOP; vérifier comment le STOP d'un bénévole est traité (section 9) |
+| Les rappels aux bénévoles nomment la marque et disent comment se désabonner | **Écart** | Faire en sorte que STOP arrête vraiment les rappels (section 2), puis ajouter le nom de la marque et la mention STOP |
 | Exemples de messages : nom de la marque dans chacun, au moins un avec le désabonnement, un par cas d'usage si mixte | À préparer | Section 5 |
 | Appel à l'action / parcours du message décrivant chaque mode d'inscription, avec preuve | À préparer | Section 5 |
 | Site web, avec politique de confidentialité et conditions indiquées dans le formulaire | Site du responsable | Section 6 |
@@ -112,7 +118,7 @@ segment (comportement SMS général, non confirmé par voip.ms) : gardez les tex
 | `!stop` d'un répondant | `{BRAND}: as requested, you're unsubscribed. START to resume. / À votre demande, désabonné. REPRENDRE pour revenir.` | 126 |
 | Réponse à AIDE (macro `help`) | `{BRAND}: for help call {PHONE}. Msg & data rates may apply. STOP to opt out. / Aide : {PHONE}. ARRET pour vous désabonner.` | 144 |
 | Macro d'accueil | Commencer par `{BRAND}:` pour que le premier message nomme l'expéditeur | |
-| Rappel à un bénévole | `{BRAND}: {nom}, vous êtes cédulé demain le {JJ} : {plages}. ARRET = plus de rappels / STOP = no more reminders` | environ 125 |
+| Rappel à un bénévole (pas avant que STOP soit respecté, section 2) | `{BRAND}: {nom}, vous êtes cédulé demain le {JJ} : {plages}. ARRET = plus de rappels / STOP = no more reminders` | environ 125 |
 
 ## 5. Formulaire de campagne : réponses à préparer
 
@@ -188,8 +194,8 @@ qui diffèrent des textos réellement envoyés.
 - Si l'inscription 10DLC s'applique au trafic qui reste entre numéros canadiens (le wiki de voip.ms ne le dit pas).
 - Les limites de livraison de Low Volume Mixed, et si Charity est ouvert à un OSBL canadien.
 - Si voip.ms accepte le NEQ à la place d'un NE ou d'un DUNS.
-- Comment le STOP d'un bénévole, envoyé en réponse à un rappel, est traité, et s'il atteint le webhook de
-  SwitchBoardChat.
+- Si le rappel SMS (callback) de chaque numéro chez voip.ms pointe vers SwitchBoardChat (sans cela, le STOP d'un
+  bénévole n'est même pas vu; voir la section 2).
 - Le texte exact des macros d'accueil, « aucun répondant » et `help` de chaque centre d'appels.
 - La Loi 25, les règles canadiennes contre le pourriel et les exigences linguistiques sont distinctes de
   l'inscription auprès des opérateurs : consultez un juriste.
