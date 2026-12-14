@@ -39,7 +39,7 @@ chrono-tz = "0.10.4"
 sha2 = "0.10"
 email_address = "0.2.9"
 dotenvy = "0.15"
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 ipnet = "2"
 # Self-scheduling (src/schedule): repeating events, CalDAV XML, Google service account signature
 rrule = "0.14"
