@@ -13,6 +13,7 @@
 | [UPGRADE.md](UPGRADE.md) | mettre à niveau une installation existante (sauvegarde, migration, vérification, retour en arrière) |
 | [confidentiality-agreement.md](confidentiality-agreement.md) | les bénévoles signent l'entente de confidentialité dans Element (`!entente`, `!signer`); preuve conservée; registre dans SwitchBoard |
 | [law25.md](law25.md) | protection des renseignements personnels (Loi 25 du Québec) : ce qui est stocké et où, conservation, droits, aperçu des incidents, liste de vérification |
+| [10dlc-compliance.md](10dlc-compliance.md) | inscription des SMS auprès de voip.ms (10DLC / TCR) : exigences, écarts des textes actuels, formulations à adapter; écrit pour qu’un assistant IA conseille les responsables |
 | [../../readme.fr.md](../../readme.fr.md) | installation et passerelle SMS |
 | [../../.env-example](../../.env-example) | tous les réglages, expliqués (commentaires bilingues) |
 
