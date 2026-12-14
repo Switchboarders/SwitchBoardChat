@@ -205,6 +205,8 @@ pub async fn on_room_message(
         .await;
         return;
     }
+    // Anything but a command is an answer to the caller (counted only for those who asked for it)
+    schedule::tracking::answered(call_center_id, &room_id, event.sender.as_str());
     // Web chat visitors (pseudo caller number) are answered in the browser, never by SMS
     if is_web {
         let trimmed = text_content.body.trim().to_string();

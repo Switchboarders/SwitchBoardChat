@@ -671,6 +671,8 @@ pub async fn send_message(
             // Respondents owe an answer; a brand new room also gets the "new chat" ping
             crate::attention::inbound(&room_id);
             if !prefix.is_empty() {
+                // those invited to a new chat are those on duty now
+                crate::schedule::tracking::received(session.call_center_id, &room_id);
                 tokio::spawn(crate::attention::announce_new_room(
                     state.client.clone(),
                     room_id.clone(),

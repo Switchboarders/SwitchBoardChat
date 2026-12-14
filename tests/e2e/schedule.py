@@ -4,6 +4,8 @@ import base64
 import json
 import re
 import time
+import urllib.parse
+import hashlib
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -126,6 +128,70 @@ def switchboard(command, **extra):
                            {"Authorization": "Bearer e2e-token", "Content-Type": "application/json"})
     answer = json.loads(data)
     return answer["querystatus"] == "Success", answer["message"]
+
+
+def answer_tracking(R, alice, room, anna, admin_room):
+    """Law 25 s. 8.1: the administrator offers the counting, each respondent switches it on for themselves"""
+    mine = page_of(ask(alice, room, "!cedule"))
+    boss = page_of(ask(anna, admin_room, "!cedule @alice"))
+    settings = mine.state()["settings"]
+    R.check("no answer tracking unless an administrator offers it", mine.state().get("tracking", "absent") is None)
+    R.check("and it cannot be switched on then", mine.call("/cedule/api/tracking", {"line": 2, "active": True})[0] == 403)
+    mark = alice.mark()
+    on = {"line": 2, "mode": settings["mode"], "blocks": settings["blocks"], "tracking": True}
+    R.check("the administrator offers answer tracking", boss.call("/cedule/api/settings", on)[0] == 200)
+    told = alice.wait_message("Suivi des réponses", mark, 90, room=room)
+    R.check("each respondent is told what would be counted and how to turn it on",
+            told is not None and "Activer le suivi" in told["body"] and "Turn tracking on" in told["body"], str(told))
+    nothing = {"active": False, "since": None, "received": 0, "answered": 0, "level": None}
+    R.check("the notice says why the counts are wanted", told is not None and "Pourquoi :" in told["body"] and "Why:" in told["body"])
+    R.check("and nothing is counted yet", mine.state()["tracking"] == nothing, str(mine.state()["tracking"]))
+    R.check("the administrator cannot turn it on for her",
+            boss.call("/cedule/api/tracking", {"line": 2, "active": True})[1].get("error") == "not_allowed"
+            and boss.state()["tracking"]["active"] is False)
+    R.check("she turns it on herself", mine.call("/cedule/api/tracking", {"line": 2, "active": True})[0] == 200)
+
+    def counts(wanted):
+        deadline, seen = time.time() + 60, {}
+        while time.time() < deadline:
+            seen = mine.state()["tracking"]
+            if (seen["received"], seen["answered"]) == wanted:
+                break
+            time.sleep(3)
+        return seen
+
+    visitor = Visitor().start()
+    visitor.open_stream()
+    mark = alice.mark()
+    visitor.say("Allo")
+    chat_room = alice.wait_room(mark, 90)
+    seen = counts((1, 0))
+    R.check("a new chat while she is on duty is counted, not yet answered", (seen["received"], seen["answered"]) == (1, 0), str(seen))
+    alice.send(chat_room, "Bonjour, je suis là")
+    seen = counts((1, 1))
+    R.check("her reply counts it as answered, since today, and colours her as answering",
+            seen == {"active": True, "since": day(0), "received": 1, "answered": 1, "level": "active"}, str(seen))
+    # a text reaches the rooms by another road: the same counting, through the webhook voip.ms calls
+    mark = alice.mark()
+    query = urllib.parse.urlencode({"sbchatapikey": hashlib.sha256(b"e2e-token").hexdigest(), "to": "5145550100",
+                                    "from": "4385550142", "message": "Allo par texto", "id": "900001"})
+    status = http("GET", f"{BRIDGE}/voip_api?{query}")[0]
+    sms_room = alice.wait_room(mark, 90)
+    seen = counts((2, 1))
+    R.check("a text received while she is on duty is counted too",
+            status == 200 and (seen["received"], seen["answered"]) == (2, 1), f"{status} {seen}")
+    alice.send(sms_room, "Bonjour, je vous lis")
+    seen = counts((2, 2))
+    R.check("and her answer to it", (seen["received"], seen["answered"]) == (2, 2), str(seen))
+
+    team = {r["user"]: r["tracking"] for r in boss.call("/cedule/api/team?line=2")[1]["respondents"]}
+    R.check("the administrator sees it, and who has not turned it on",
+            team[ALICE]["answered"] == 2 and team[CAROL] == nothing, str(team))
+    visitor.end()
+    mine.call("/cedule/api/tracking", {"line": 2, "active": False})
+    R.check("turning it off erases her counts", mine.state()["tracking"] == nothing, str(mine.state()["tracking"]))
+    boss.call("/cedule/api/settings", {**on, "tracking": False})
+    R.check("once the administrator stops offering it, there is no trace on the page", mine.state()["tracking"] is None)
 
 
 def other_calendar():
@@ -263,6 +329,12 @@ def run(R, state):
             all(http("GET", BRIDGE + p)[0] == 200 for p in ("/cedule/page.js", "/cedule/page.css")))
     R.check("the API refuses a made-up link", Page("made-up").call("/cedule/api/state")[0] == 401)
 
+    # In a full run, earlier scenarios leave clients running: several of Alice's would all answer the same
+    # verification request, which then never completes. Their sessions stay on the server, unverified or not.
+    for key in ("alice", "alice2", "alice3", "fresh", "fresh2", "fresh3", "bob", "carol", "carol3"):
+        if key in state:
+            state.pop(key).quit()
+
     alice = Sim("alice", "alice-schedule", cross_sign=True)
     bob = Sim("bob", "bob-schedule")
     state.update(alice=alice, bob=bob)
@@ -304,6 +376,23 @@ def run(R, state):
     R.check("a series can be changed from a date on",
             status == 200 and sorted(x["start"] for x in now if x["recurring"]) == ["17:00", "17:00", "18:00"], f"{status} {answer} {now}")
 
+    # Device verification: her own on her page, with nobody else's
+    R.check("her page says where her devices stand, not yet verified",
+            me.state().get("verification", {}).get("status") in ("unverified", "partial"), str(me.state().get("verification")))
+    alice.send(room, "verifier")  # a plain word in her personal room asks for the verification
+    deadline, standing = time.time() + 120, {}
+    # (she may have other sessions from earlier scenarios, so this one counting as verified is what is checked)
+    while time.time() < deadline and not standing.get("unverified", 1) < standing.get("devices", 0):
+        time.sleep(4)
+        standing = me.state().get("verification") or {}
+    R.check("once she has verified, her page counts that session as verified",
+            standing.get("status") in ("verified", "partial") and standing["unverified"] < standing["devices"], str(standing))
+    R.check("her page says the agreement is not signed", me.state().get("agreement") == {"status": "unsigned", "signed_on": None},
+            str(me.state().get("agreement")))
+    ask(alice, room, "!signer Alice Test", needle="Référence")
+    signed = me.state().get("agreement") or {}
+    R.check("once she has signed, it says so, with the day", signed.get("status") == "signed" and signed.get("signed_on") == day(0), str(signed))
+
     afternoon = next(x for x in now if x["start"] == "13:00")
     status, answer = me.remove(afternoon["id"])
     R.check("removing the only person on asks first", status == 409 and answer.get("error") == "uncovered"
@@ -329,6 +418,16 @@ def run(R, state):
             s.get("target") == CAROL and s.get("self") is False and s.get("admin") is True and len(s.get("shifts", [])) == 10, str(s)[:400])
     carols = s["shifts"][0]["id"]
     R.check("Alice cannot remove Carol's shift", me.remove(carols, confirm=True)[1].get("error") == "unknown_shift")
+    everyone = {r["user"]: r["verification"] for r in boss.call("/cedule/api/team?line=2")[1].get("respondents", [])}
+    # Carol has signed in nowhere when this scenario runs alone; earlier ones may have given her devices
+    R.check("the team lists each respondent's verification, as their own page does",
+            everyone.get(ALICE) == me.state()["verification"] and (everyone.get(CAROL) or {}).get("status") in
+            ("none", "unverified", "partial", "verified"), str(everyone))
+    signatures = {r["user"]: r["agreement"]["status"] for r in boss.call("/cedule/api/team?line=2")[1].get("respondents", [])}
+    R.check("and who has signed the agreement",
+            signatures.get(ALICE) == "signed" and signatures.get(CAROL) in ("signed", "unsigned"), str(signatures))
+    R.check("opening Carol's hours tells the administrator about her shifts, and nobody else",
+            (s.get("activity") or {}).get("next") and s["activity"]["idle"] is False and "activity" not in me.state(), str(s.get("activity")))
     settings = {"line": 2, "mode": "blocks", "blocks": [{"label": "Soir", "start": "17:00", "end": "22:00", "days": []}]}
     R.check("Alice cannot change the line's settings", me.call("/cedule/api/settings", settings)[0] == 403)
     R.check("the administrator sets fixed blocks", boss.call("/cedule/api/settings", settings)[0] == 200)
@@ -367,6 +466,13 @@ def run(R, state):
     hers = page_of(ask(dora, dora_room, "!cedule"))
     R.check("the new respondent gets her own link", hers.state().get("lines") == [{"id": 2, "name": "Ligne E2E"}])
     boss = page_of(ask(anna, admin_room, "!cedule @dora"))
+    listed = boss.call("/cedule/api/team?line=2")[1].get("respondents", [])
+    active = {r["user"]: r["activity"] for r in listed}
+    R.check("someone new has not signed the agreement",
+            {r["user"]: r["agreement"]["status"] for r in listed}.get(f"@dora:{SERVER}") == "unsigned", str(listed))
+    R.check("the team points out who has no shift, and not those who have one planned",
+            active.get(f"@dora:{SERVER}") == {"last": None, "next": None, "idle": True} and active.get(ALICE, {}).get("idle") is False,
+            str(active))
     boss.call("/cedule/api/person", {"line": 2, "admitted": False})
     R.check("once removed she is told she is not approved",
             ask(dora, dora_room, "!cedule", needle="pas encore partie des répondants") is not None)
@@ -401,6 +507,8 @@ def run(R, state):
     R.check("the caller sees neither the command nor the link", not [t for t in visitor.texts() if "cedule" in t], str(visitor.texts()))
     R.check("the earlier link stopped working", old.call("/cedule/api/state")[0] == 401)
     visitor.end()
+
+    answer_tracking(R, alice, room, anna, admin_room)
 
     status, ics, headers = http("GET", feed)
     text = ics.decode().replace("\r\n ", "")

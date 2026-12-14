@@ -137,6 +137,9 @@ pub struct Settings {
     pub mode: Mode,
     #[serde(default)]
     pub blocks: Vec<Block>,
+    /// Respondents are offered to have their answers counted (tracking.rs)
+    #[serde(default)]
+    pub tracking: bool,
 }
 
 impl Default for Settings {
@@ -144,6 +147,7 @@ impl Default for Settings {
         Self {
             mode: Mode::Free,
             blocks: vec![Block::new("09:00", "12:00"), Block::new("12:00", "17:00"), Block::new("17:00", "22:00")],
+            tracking: false,
         }
     }
 }
@@ -172,6 +176,42 @@ impl Settings {
 /// "HH:MM", 24-hour clock
 pub fn parse_time(text: &str) -> Option<NaiveTime> {
     (text.len() == 5).then(|| NaiveTime::parse_from_str(text, "%H:%M").ok()).flatten()
+}
+
+/// A respondent with no shift for this many days, and none planned, is pointed out to administrators
+pub const IDLE_DAYS: i64 = 60;
+/// How far back the last shift is looked for
+pub const ACTIVITY_DAYS: i64 = 365;
+
+/// Where a person stands in a line's calendar. Worked out from the shifts each time it is shown, never stored.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Activity {
+    /// Day of their latest finished shift
+    pub last: Option<String>,
+    /// Day of the one running or coming next
+    pub next: Option<String>,
+    /// Nothing planned, and no shift within IDLE_DAYS
+    pub idle: bool,
+}
+
+/// `shifts`: the person's own, in any order
+pub fn activity(shifts: impl IntoIterator<Item = Interval>, now: DateTime<Utc>, tz: Tz) -> Activity {
+    let (mut last, mut next) = (None::<Interval>, None::<Interval>);
+    for shift in shifts {
+        if shift.end <= now {
+            if last.is_none_or(|l| l.start < shift.start) {
+                last = Some(shift);
+            }
+        } else if next.is_none_or(|n| shift.start < n.start) {
+            next = Some(shift);
+        }
+    }
+    let day = |i: Interval| i.start.with_timezone(&tz).format("%Y-%m-%d").to_string();
+    Activity {
+        idle: next.is_none() && last.is_none_or(|l| l.end < now - Duration::days(IDLE_DAYS)),
+        last: last.map(day),
+        next: next.map(day),
+    }
 }
 
 #[cfg(test)]
@@ -267,11 +307,31 @@ mod tests {
     #[test]
     fn wrong_settings_are_refused() {
         let block = |start: &str, days: Vec<u8>| Block { label: String::new(), start: start.into(), end: "10:00".into(), days };
-        let settings = |mode, blocks| Settings { mode, blocks };
+        let settings = |mode, blocks| Settings { mode, blocks, tracking: false };
         assert!(!settings(Mode::Blocks, vec![]).is_valid());
         assert!(settings(Mode::Free, vec![]).is_valid());
         assert!(!settings(Mode::Free, vec![block("9h", vec![])]).is_valid());
         assert!(!settings(Mode::Free, vec![block("09:00", vec![8])]).is_valid());
         assert!(!settings(Mode::Free, vec![block("09:00", vec![]); MAX_BLOCKS + 1]).is_valid());
+    }
+
+    #[test]
+    fn activity_follows_the_shifts() {
+        let tz = chrono_tz::America::Toronto;
+        let now = Utc.with_ymd_and_hms(2026, 6, 15, 16, 0, 0).unwrap();
+        // a three-hour shift starting this many days from now (negative: ago)
+        let at = |days: i64| Interval::new(now + Duration::days(days), now + Duration::days(days) + Duration::hours(3));
+        let of = |shifts: &[Interval]| activity(shifts.iter().copied(), now, tz);
+        let day = |d: &str| Some(d.to_string());
+
+        assert_eq!(of(&[]), Activity { last: None, next: None, idle: true });
+        assert_eq!(of(&[at(-30), at(-10), at(20), at(5)]), Activity { last: day("2026-06-05"), next: day("2026-06-20"), idle: false });
+        assert_eq!(of(&[at(-59)]), Activity { last: day("2026-04-17"), next: None, idle: false });
+        assert_eq!(of(&[at(-61)]), Activity { last: day("2026-04-15"), next: None, idle: true });
+        // something planned, however long since the last one
+        assert!(!of(&[at(-200), at(100)]).idle);
+        // the shift running now is the next one, not a finished one
+        let running = Interval::new(now - Duration::hours(1), now + Duration::hours(1));
+        assert_eq!(of(&[running]), Activity { last: None, next: day("2026-06-15"), idle: false });
     }
 }

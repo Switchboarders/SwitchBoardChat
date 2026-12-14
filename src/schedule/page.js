@@ -53,6 +53,79 @@ const TEXT = {
     removePersonHint: 'Cette personne n’aura plus accès à la ligne et ses heures ne compteront plus. Vous pourrez l’admettre de nouveau.',
     personRemoved: 'Retiré des répondants. L’acheminement des messages suivra d’ici 10 minutes.',
     guide: 'Guide de l’administrateur',
+    device: {
+      verified: 'Appareils vérifiés',
+      partial: (n) => (n > 1 ? `${n} appareils non vérifiés` : 'Un appareil non vérifié'),
+      unverified: 'Appareils pas encore vérifiés',
+      none: 'Aucun appareil connecté',
+    },
+    howToVerify: {
+      unverified: [
+        'Dans Element, ouvrez votre salle personnelle avec le robot.',
+        'Écrivez un mot, par exemple « vérifier ».',
+        'Acceptez la demande de vérification, comparez les émojis et confirmez.',
+      ],
+      partial: [
+        'Dans Element, sur un appareil déjà vérifié, ouvrez Paramètres, puis Sessions.',
+        'Vérifiez chaque session non vérifiée, ou déconnectez celles que vous n’utilisez plus.',
+        'Écrivez ensuite un mot dans votre salle personnelle avec le robot.',
+      ],
+      none: [
+        'Ouvrez Element et connectez-vous à votre compte.',
+        'Acceptez l’invitation à la salle personnelle du robot.',
+        'Écrivez-y un mot et acceptez la demande de vérification.',
+      ],
+    },
+    agreement: {
+      signed: (day) => (day ? `Entente signée le ${day}` : 'Entente signée'),
+      outdated: () => 'Entente à signer de nouveau',
+      unsigned: () => 'Entente non signée',
+    },
+    howToSign: [
+      'Dans Element, ouvrez votre salle personnelle avec le robot.',
+      'Écrivez !entente et lisez l’entente de confidentialité.',
+      'Signez en écrivant !signer suivi de votre prénom et de votre nom.',
+    ],
+    respondents: (n, todo, idle, silent) =>
+      [`Répondants : ${n}`, todo ? `dont ${todo} à suivre` : '', idle ? `${idle} sans garde récente` : '',
+        silent ? `${silent} ${silent > 1 ? 'n’ont' : 'n’a'} jamais répondu` : '']
+        .filter(Boolean).join(', '),
+    trackingTitle: 'Suivi des réponses',
+    trackingLabel: 'Proposer aux répondants de compter leurs réponses',
+    trackingHint: 'À l’enregistrement, le robot explique le suivi à chacun. Rien n’est compté pour une personne tant qu’elle ne l’a pas activé elle-même (Loi 25). Décocher efface tous les comptes.',
+    trackingWhy: 'Pourquoi : des personnes nous écrivent quand elles ont besoin d’aide, et la coordination doit savoir qu’on leur répond vraiment. Ces comptes servent à prévoir des gardes tenues par des personnes qui répondent, à aider qui n’y arrive pas, et à retirer l’accès aux conversations aux personnes qui ne participent plus. Ils ne servent à rien d’autre.',
+    tracking: {
+      off: 'Suivi des réponses non activé',
+      offer: 'La coordination propose de compter les conversations reçues pendant vos gardes et celles auxquelles vous répondez. Rien n’est compté sans votre accord. Aucun message n’est gardé, seulement les comptes, pendant 60 jours. Vous pouvez arrêter quand vous voulez.',
+      mine: (answered, received) => received
+        ? `Vous avez répondu à ${answered} conversation${answered > 1 ? 's' : ''} sur ${received}`
+        : 'Suivi activé : aucune conversation reçue pendant vos gardes',
+      theirs: (answered, received, level) => {
+        if (level) return `${t.tracking.levels[level]} : ${answered} sur ${received}`;
+        return received ? `Trop peu pour juger : ${answered} sur ${received}` : 'Aucune conversation reçue';
+      },
+      since: (day) => (day ? `depuis le ${day}` : '60 jours'),
+      levels: { active: 'Répond souvent', some: 'Répond parfois', never: 'Jamais répondu', unknown: 'Inconnu' },
+      legend: 'Vert : au moins une conversation sur quatre. Jaune : moins. Rouge : aucune, sur au moins trois. Gris : suivi non activé, ou trop peu pour juger.',
+      whyTitle: 'Pourquoi ces comptes ?',
+      chip: (label, n) => `${label} : ${n}`,
+      start: 'Activer le suivi',
+      stop: 'Arrêter le suivi et effacer les comptes',
+      started: 'Suivi activé.',
+      stopped: 'Suivi arrêté, comptes effacés.',
+    },
+    respondentsHint: (agreement) =>
+      `Leurs gardes, la vérification de leurs appareils dans Element${agreement ? ' et la signature de l’entente de confidentialité' : ''}. Touchez un nom pour ouvrir son horaire.`,
+    activity: {
+      next: (day) => `Prochaine garde le ${day}`,
+      last: (day) => `Dernière garde le ${day}`,
+      idle: (day) => `Sans garde depuis le ${day}`,
+      never: 'Aucune garde au calendrier',
+    },
+    seenBy: (agreement, counted) => {
+      const seen = ['vos dates de garde', 'la vérification de vos appareils', agreement && 'la signature de l’entente', counted && 'vos comptes de réponses'].filter(Boolean);
+      return `La coordination voit ${seen.slice(0, -1).join(', ')} et ${seen.at(-1)}, pour organiser la garde.`;
+    },
     modeTitle: 'Comment les répondants choisissent leurs heures',
     modeFree: 'Heures libres (les plages servent de raccourcis)',
     modeBlocks: 'Plages fixes seulement',
@@ -156,6 +229,78 @@ const TEXT = {
     removePersonHint: 'This person loses access to the line and their hours stop counting. You can admit them again.',
     personRemoved: 'Removed from respondents. Message routing follows within 10 minutes.',
     guide: 'Administrator’s guide',
+    device: {
+      verified: 'Devices verified',
+      partial: (n) => (n > 1 ? `${n} devices not verified` : 'One device not verified'),
+      unverified: 'Devices not verified yet',
+      none: 'No device signed in',
+    },
+    howToVerify: {
+      unverified: [
+        'In Element, open your personal room with the bot.',
+        'Write a word, for example “verify”.',
+        'Accept the verification request, compare the emoji and confirm.',
+      ],
+      partial: [
+        'In Element, on a device that is already verified, open Settings, then Sessions.',
+        'Verify each unverified session, or sign out the ones you no longer use.',
+        'Then write a word in your personal room with the bot.',
+      ],
+      none: [
+        'Open Element and sign in to your account.',
+        'Accept the invitation to the bot’s personal room.',
+        'Write a word there and accept the verification request.',
+      ],
+    },
+    agreement: {
+      signed: (day) => (day ? `Agreement signed on ${day}` : 'Agreement signed'),
+      outdated: () => 'Agreement to sign again',
+      unsigned: () => 'Agreement not signed',
+    },
+    howToSign: [
+      'In Element, open your personal room with the bot.',
+      'Write !agreement and read the confidentiality agreement.',
+      'Sign by writing !sign followed by your first and last name.',
+    ],
+    respondents: (n, todo, idle, silent) =>
+      [`Respondents: ${n}`, todo ? `${todo} to follow up` : '', idle ? `${idle} without a recent shift` : '', silent ? `${silent} never answered` : '']
+        .filter(Boolean).join(', '),
+    trackingTitle: 'Answer tracking',
+    trackingLabel: 'Offer respondents to have their answers counted',
+    trackingHint: 'When saved, the bot explains the tracking to each of them. Nothing is counted for a person until they turn it on themselves (Law 25). Unticking erases all counts.',
+    trackingWhy: 'Why: people write to us when they need help, and the coordinators need to know they really get an answer. The counts are used to schedule people who answer, to help anyone who is struggling, and to withdraw access to conversations from those who no longer take part. They are used for nothing else.',
+    tracking: {
+      off: 'Answer tracking not turned on',
+      offer: 'The coordinators propose to count the conversations received while you are on duty and those you answer. Nothing is counted without your agreement. No message is kept, only the counts, for 60 days. You can stop whenever you like.',
+      mine: (answered, received) => received
+        ? `You answered ${answered} of ${received} conversation${received > 1 ? 's' : ''}`
+        : 'Tracking on: no conversation received while you were on duty',
+      theirs: (answered, received, level) => {
+        if (level) return `${t.tracking.levels[level]}: ${answered} of ${received}`;
+        return received ? `Too few to judge: ${answered} of ${received}` : 'No conversation received';
+      },
+      since: (day) => (day ? `since ${day}` : 'past 60 days'),
+      levels: { active: 'Answers often', some: 'Answers sometimes', never: 'Never answered', unknown: 'Unknown' },
+      legend: 'Green: at least one conversation in four. Yellow: fewer. Red: none, of at least three. Grey: tracking off, or too few to judge.',
+      whyTitle: 'Why these counts?',
+      chip: (label, n) => `${label}: ${n}`,
+      start: 'Turn tracking on',
+      stop: 'Stop tracking and erase the counts',
+      started: 'Tracking is on.',
+      stopped: 'Tracking stopped, counts erased.',
+    },
+    respondentsHint: (agreement) =>
+      `Their shifts, whether their devices are verified in Element${agreement ? ' and the confidentiality agreement signed' : ''}. Tap a name to open their schedule.`,
+    activity: {
+      next: (day) => `Next shift on ${day}`,
+      last: (day) => `Last shift on ${day}`,
+      idle: (day) => `No shift since ${day}`,
+      never: 'No shift in the calendar',
+    },
+    seenBy: (agreement, counted) => {
+      const seen = ['the dates of your shifts', 'whether your devices are verified', agreement && 'whether you signed the agreement', counted && 'your answer counts'].filter(Boolean);
+      return `The coordinators see ${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}, to organise the schedule.`;
+    },
     modeTitle: 'How respondents pick their hours',
     modeFree: 'Any hours (blocks are shortcuts)',
     modeBlocks: 'Fixed blocks only',
@@ -332,6 +477,157 @@ function shortName(user) {
   return name.replace(/^@/, '');
 }
 
+/* ---- where people stand: their Element devices and the confidentiality agreement ---- */
+
+const deviceText = (standing) => {
+  const text = t.device[standing.status];
+  return typeof text === 'function' ? text(standing.unverified) : text;
+};
+
+const agreementText = (standing) => t.agreement[standing.status](
+  standing.signed_on ? format(standing.signed_on, { day: 'numeric', month: 'long', year: 'numeric' }) : null,
+);
+
+// One of the shown person's standings. The steps are only for the person themselves: nobody can do them for another.
+function renderStanding(box, standing, done, text, steps) {
+  box.hidden = view === 'team' || !standing || outsider();
+  if (box.hidden) return;
+  const todo = standing.status !== done;
+  box.classList.toggle('todo', todo);
+  const parts = [element('p', 'standing', text(standing))];
+  if (todo && state.self) {
+    const list = element('ol');
+    list.append(...steps(standing).map((step) => element('li', null, step)));
+    parts.push(list);
+  }
+  box.replaceChildren(...parts);
+}
+
+function renderStandings() {
+  renderStanding($('devices'), state.verification, 'verified', deviceText, (s) => t.howToVerify[s.status]);
+  // absent when the server has no agreement
+  renderStanding($('agreement'), state.agreement, 'signed', agreementText, () => t.howToSign);
+}
+
+// A day of the schedule, with the year only when it is not this one
+const activityDay = (iso) => format(iso, { day: 'numeric', month: 'long', ...(iso.slice(0, 4) === state.today.slice(0, 4) ? {} : { year: 'numeric' }) });
+
+// What to say of someone's shifts, as worked out from the calendar: idle, else the next one, else the last one
+const activityText = (activity) => {
+  if (activity.idle) return activity.last ? t.activity.idle(activityDay(activity.last)) : t.activity.never;
+  return activity.next ? t.activity.next(activityDay(activity.next)) : t.activity.last(activityDay(activity.last));
+};
+
+// When an administrator opens someone's hours. The headline already gives the next shift.
+function renderActivity() {
+  const activity = state.activity;
+  const box = $('activity');
+  box.hidden = view === 'team' || !activity || outsider() || !(activity.idle || activity.last);
+  if (box.hidden) return;
+  box.classList.toggle('todo', activity.idle);
+  box.replaceChildren(element('p', 'standing', activity.idle ? activityText(activity) : t.activity.last(activityDay(activity.last))));
+}
+
+// Answers counted, for a person who switched it on: "3 of 10 … since 2 December"
+const countsText = (tracking, of) => {
+  const counts = of(tracking.answered, tracking.received, tracking.level);
+  return `${counts} (${t.tracking.since(tracking.since && activityDay(tracking.since))})`;
+};
+
+// The colour of someone's answering, always with words beside it
+function dot(level) {
+  const node = element('span', `dot ${level || 'unknown'}`);
+  node.setAttribute('aria-hidden', 'true');
+  return node;
+}
+
+// Only the person can switch the counting of their answers on or off (Law 25)
+async function setTracking(active) {
+  const answer = await call('/cedule/api/tracking', { line: state.line, active });
+  if (!answer.ok) {
+    toast(errorText(answer.error));
+    return;
+  }
+  toast(active ? t.tracking.started : t.tracking.stopped);
+  await load();
+}
+
+function renderTracking() {
+  const tracking = state.tracking;
+  const box = $('tracking');
+  box.hidden = view === 'team' || !tracking || outsider();
+  if (box.hidden) return;
+  const offer = state.self && !tracking.active;
+  box.classList.toggle('offer', offer);
+  const standing = element('p', 'standing', tracking.active ? countsText(tracking, state.self ? t.tracking.mine : t.tracking.theirs) : t.tracking.off);
+  standing.prepend(dot(tracking.level));
+  const parts = [standing];
+  // the purpose is said before asking, and stays at hand afterwards
+  if (offer) parts.push(element('p', null, t.trackingWhy), element('p', null, t.tracking.offer));
+  else if (state.self) {
+    const why = element('details');
+    why.append(element('summary', null, t.tracking.whyTitle), element('p', null, t.trackingWhy));
+    parts.push(why);
+  }
+  if (state.self) {
+    const button = element('button', 'secondary', tracking.active ? t.tracking.stop : t.tracking.start);
+    button.type = 'button';
+    button.addEventListener('click', () => setTracking(!tracking.active));
+    parts.push(button);
+  }
+  box.replaceChildren(...parts);
+}
+
+// For administrators, in the team view: the line's respondents and where each one stands
+function renderRespondents() {
+  const list = (view === 'team' && team?.respondents) || [];
+  $('respondents').hidden = !list.length;
+  if (!list.length) return;
+  const pending = (r) => (r.verification && r.verification.status !== 'verified') || (r.agreement && r.agreement.status !== 'signed');
+  const idle = (r) => Boolean(r.activity?.idle);
+  const level = (r) => r.tracking?.level || 'unknown';
+  const silent = (r) => level(r) === 'never';
+  $('respondents-title').textContent = t.respondents(list.length, list.filter(pending).length, list.filter(idle).length, list.filter(silent).length);
+  $('respondents-hint').textContent = t.respondentsHint(list.some((r) => r.agreement));
+  const counted = list.some((r) => r.tracking);
+  $('respondents-legend').hidden = !counted;
+  if (counted) {
+    $('respondents-levels').replaceChildren(...['active', 'some', 'never', 'unknown'].map((name) => {
+      const chip = element('li', `level ${name}`, t.tracking.chip(t.tracking.levels[name], list.filter((r) => level(r) === name).length));
+      chip.prepend(dot(name));
+      return chip;
+    }));
+    $('respondents-legend-text').textContent = t.tracking.legend;
+  }
+  // green, yellow, grey, red; then those without a recent shift last: the ones to count on come first
+  const rank = (r) => ['active', 'some', 'unknown', 'never'].indexOf(level(r));
+  $('respondent-list').replaceChildren(...[...list].sort((a, b) => rank(a) - rank(b) || idle(a) - idle(b)).map((r) => {
+    const button = element('button');
+    button.type = 'button';
+    const name = element('span', null, shortName(r.user));
+    if (r.tracking) name.prepend(dot(r.tracking.level));
+    const who = element('span', 'who');
+    who.append(name);
+    if (r.activity) who.append(element('small', idle(r) ? 'todo' : 'fine', activityText(r.activity)));
+    if (r.tracking) {
+      const text = r.tracking.active ? countsText(r.tracking, t.tracking.theirs) : t.tracking.off;
+      who.append(element('small', r.tracking.level ? `level ${r.tracking.level}` : 'fine', text));
+    }
+    const states = element('span', 'states');
+    if (r.verification) {
+      states.append(element('small', r.verification.status === 'verified' ? 'fine' : 'todo', deviceText(r.verification)));
+    }
+    if (r.agreement) {
+      states.append(element('small', r.agreement.status === 'signed' ? 'fine' : 'todo', agreementText(r.agreement)));
+    }
+    button.append(who, states);
+    button.addEventListener('click', () => choose(r.user));
+    const item = element('li');
+    item.append(button);
+    return item;
+  }));
+}
+
 /* ---- the list ---- */
 
 function element(tag, className, text) {
@@ -364,6 +660,13 @@ function render() {
   $('not-admitted').hidden = inTeam || !outsider();
   $('add').parentElement.hidden = inTeam || outsider() || $('admin').open;
   renderHeadline();
+  renderStandings();
+  renderActivity();
+  renderTracking();
+  renderRespondents();
+  // respondents are told what the coordinators see about them
+  $('seen-by').hidden = !state.self || view === 'team' || !state.line;
+  $('seen-by').textContent = t.seenBy(Boolean(state.agreement), Boolean(state.tracking?.active));
   renderLines();
   renderDays();
   renderAdmin();
@@ -736,6 +1039,7 @@ function renderAdmin() {
   confirmRemoval(false);
   $('import').hidden = !state.builtin;
   $('settings').elements.mode.value = state.settings.mode;
+  $('settings').elements.tracking.checked = state.settings.tracking;
   $('block-list').replaceChildren(...state.settings.blocks.map(blockRow));
 }
 
@@ -749,7 +1053,8 @@ $('settings').addEventListener('submit', async (event) => {
     end: row.querySelector('input.end').value,
     days: [...row.querySelectorAll('.weekdays input:checked')].map((box) => Number(box.value)),
   }));
-  const answer = await call('/cedule/api/settings', { line: state.line, mode: $('settings').elements.mode.value, blocks });
+  const { mode, tracking } = $('settings').elements;
+  const answer = await call('/cedule/api/settings', { line: state.line, mode: mode.value, blocks, tracking: tracking.checked });
   if (!answer.ok) {
     toast(errorText(answer.error));
     return;

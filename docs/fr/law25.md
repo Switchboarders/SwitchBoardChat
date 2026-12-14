@@ -118,6 +118,44 @@ La passerelle conserve aussi les accès à l’agenda (chiffrés), les plages fi
 retirés et, pendant 30 minutes, une empreinte de chaque lien avec la personne qui l’a demandé. Aucun renseignement
 sur les appelants n’est en cause. Les journaux disent qui a changé les heures de qui.
 
+Ce que la page de l’horaire montre aux administrateurs sur chaque répondant, pour organiser la garde :
+
+- sa prochaine ou sa dernière plage, et s’il n’y en a eu aucune depuis 60 jours sans rien de prévu (calculé à partir
+  de l’agenda à chaque affichage, jamais enregistré) ;
+- si ses appareils Matrix sont vérifiés ;
+- s’il a signé l’entente de confidentialité, et quand.
+
+La page de chaque répondant dit que la coordination voit ces renseignements. Elle ne fait que signaler : personne
+n’est retiré ni refusé automatiquement. Incluez ceci dans l’évaluation des facteurs relatifs à la vie privée, et
+décidez combien de temps les plages passées sont gardées.
+
+**Suivi des réponses** (désactivé tant qu’un administrateur ne le propose pas sur une ligne).
+
+*Fins, telles que dites aux répondants :* des personnes écrivent au service quand elles ont besoin d’aide, et la
+coordination doit savoir qu’on leur répond vraiment. Les comptes servent à prévoir des gardes tenues par des
+personnes qui répondent, à aider qui n’y arrive pas, et à retirer l’accès aux conversations aux personnes qui ne
+participent plus (moins de gens pouvant lire ce qu’écrivent les appelants). Ils ne servent à rien d’autre. Si les
+raisons de votre organisme diffèrent, changez le texte affiché (`src/schedule/page.js`, `src/schedule/tracking.rs`)
+avant de le proposer.
+
+Compter qui répond est du profilage au sens de l’article 8.1 (on analyse le rendement au travail d’une personne),
+donc :
+
+- le robot explique à chaque répondant ce qui serait compté, pourquoi, pendant combien de temps et qui contacter ;
+- rien n’est compté pour une personne tant qu’**elle** ne l’a pas activé sur sa propre page ; un administrateur ne
+  peut pas le faire ;
+- conservé dans la base de données de la passerelle : qui l’a activé et quand ; puis, par conversation, une empreinte
+  de sa salle, le jour et si la personne y a écrit. Aucun message, aucun numéro d’appelant, aucune heure, aucun délai ;
+- les lignes de plus de 60 jours sont supprimées. Arrêter le suivi, quitter la ligne ou le retrait de l’offre par
+  l’administrateur les efface ;
+- visible des administrateurs de la ligne (et de la personne), sous la forme « N sur M » avec une couleur : vert à
+  partir d’une sur quatre, jaune en deçà, rouge pour aucune sur au moins trois, gris quand on ne sait pas. Rien n’en
+  découle automatiquement ;
+- ne pas l’activer n’a aucun effet dans le logiciel. Votre organisme peut-il l’exiger comme condition de bénévolat ?
+  La question relève de la personne responsable des renseignements personnels, pas du logiciel.
+
+Faites l’évaluation des facteurs relatifs à la vie privée (article 3.3) avant de le proposer.
+
 ## 6. Procédure en cas d’incident (aperçu)
 
 1. Contenir : arrêtez la passerelle (`docker compose stop`); renouveler `PHONE_ENC_KEY` ne suffit *pas*

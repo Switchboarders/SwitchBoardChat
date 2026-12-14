@@ -9,9 +9,10 @@ use crate::crypto;
 use crate::schedule::calendar::Connection;
 use crate::schedule::rules::Settings;
 
-const TABLES: [&str; 10] = [
+const TABLES: [&str; 12] = [
     "schedule_calendar", "schedule_settings", "schedule_blocked", "schedule_link", "schedule_event", "schedule_feed",
-    "schedule_import", "schedule_admin", "schedule_member", "schedule_member_seeded",
+    "schedule_import", "schedule_admin", "schedule_member", "schedule_member_seeded", "schedule_tracking",
+    "schedule_answer",
 ];
 
 impl DbManager {
@@ -67,6 +68,20 @@ impl DbManager {
              );
              create table if not exists schedule_member_seeded (
                  id_call_center integer primary key
+             );
+             create table if not exists schedule_tracking (
+                 id_call_center integer not null,
+                 respondant_username text not null,
+                 since text not null,
+                 unique(id_call_center, respondant_username)
+             );
+             create table if not exists schedule_answer (
+                 id_call_center integer not null,
+                 respondant_username text not null,
+                 chat text not null,
+                 day text not null,
+                 answered integer not null,
+                 unique(id_call_center, respondant_username, chat)
              );",
         )
     }
@@ -194,6 +209,69 @@ impl DbManager {
         let text = serde_json::to_string(settings).expect("settings are plain data");
         self.open()?.execute("INSERT OR REPLACE INTO schedule_settings (id_call_center, settings) VALUES (?1, ?2)", params![line, text])?;
         Ok(())
+    }
+
+    /// The person switches the counting of their answers on (`since` that day), or off, which erases what was counted
+    pub fn set_tracking(&self, line: u64, user: &str, since: Option<&str>) -> Result<()> {
+        let conn = self.open()?;
+        if let Some(since) = since {
+            conn.execute(
+                "INSERT OR IGNORE INTO schedule_tracking (id_call_center, respondant_username, since) VALUES (?1, ?2, ?3)",
+                params![line, user, since],
+            )?;
+        } else {
+            for table in ["schedule_tracking", "schedule_answer"] {
+                conn.execute(&format!("DELETE FROM {table} WHERE id_call_center = ?1 AND respondant_username = ?2"), params![line, user])?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The line stops counting: nothing counted or switched on is kept
+    pub fn stop_tracking_line(&self, line: u64) -> Result<()> {
+        let conn = self.open()?;
+        for table in ["schedule_tracking", "schedule_answer"] {
+            conn.execute(&format!("DELETE FROM {table} WHERE id_call_center = ?1"), params![line])?;
+        }
+        Ok(())
+    }
+
+    /// The day the person switched the counting on, when it is on
+    pub fn tracked_since(&self, line: u64, user: &str) -> Result<Option<String>> {
+        self.open()?
+            .query_row(
+                "SELECT since FROM schedule_tracking WHERE id_call_center = ?1 AND respondant_username = ?2",
+                params![line, user],
+                |row| row.get(0),
+            )
+            .optional()
+    }
+
+    /// One conversation of a person who switched the counting on (nothing for anyone else). Once answered, it stays so.
+    pub fn record_chat(&self, line: u64, user: &str, chat: &str, day: &str, answered: bool) -> Result<()> {
+        self.open()?.execute(
+            "INSERT INTO schedule_answer (id_call_center, respondant_username, chat, day, answered)
+             SELECT ?1, ?2, ?3, ?4, ?5
+             WHERE EXISTS(SELECT 1 FROM schedule_tracking WHERE id_call_center = ?1 AND respondant_username = ?2)
+             ON CONFLICT(id_call_center, respondant_username, chat) DO UPDATE SET answered = max(answered, excluded.answered)",
+            params![line, user, chat, day, answered],
+        )?;
+        Ok(())
+    }
+
+    pub fn purge_chats(&self, before_day: &str) -> Result<()> {
+        self.open()?.execute("DELETE FROM schedule_answer WHERE day < ?1", params![before_day])?;
+        Ok(())
+    }
+
+    /// (conversations received, answered) since that day
+    pub fn chat_counts(&self, line: u64, user: &str, since_day: &str) -> Result<(u64, u64)> {
+        self.open()?.query_row(
+            "SELECT count(*), COALESCE(sum(answered), 0) FROM schedule_answer
+             WHERE id_call_center = ?1 AND respondant_username = ?2 AND day >= ?3",
+            params![line, user, since_day],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
     }
 
     /// Whether the line's first list of admitted respondents has been made
@@ -470,5 +548,37 @@ mod tests {
         assert!(db.schedule_admins(line).unwrap().is_empty());
         assert!(db.schedule_lines().unwrap().is_empty());
         assert!(db.schedule_events(line).unwrap().is_empty());
+    }
+
+    #[test]
+    fn only_those_who_switched_it_on_are_counted() {
+        let (db, _path) = temp_db("schedule-tracking");
+        let counts = |user: &str| db.chat_counts(2, user, "2026-01-01").unwrap();
+        // nothing before the person switched it on
+        db.record_chat(2, "@ann:x", "one", "2026-03-01", false).unwrap();
+        assert_eq!(counts("@ann:x"), (0, 0));
+        db.set_tracking(2, "@ann:x", Some("2026-02-28")).unwrap();
+        db.set_tracking(2, "@ann:x", Some("2026-02-28")).unwrap();
+        db.record_chat(2, "@ann:x", "one", "2026-03-01", false).unwrap();
+        db.record_chat(2, "@ann:x", "one", "2026-03-02", false).unwrap();
+        db.record_chat(2, "@ann:x", "two", "2026-03-02", false).unwrap();
+        db.record_chat(2, "@bob:x", "one", "2026-03-01", true).unwrap();
+        assert_eq!((counts("@ann:x"), counts("@bob:x")), ((2, 0), (0, 0)));
+        // answering counts once, and another message does not undo it
+        db.record_chat(2, "@ann:x", "one", "2026-03-03", true).unwrap();
+        db.record_chat(2, "@ann:x", "one", "2026-03-04", false).unwrap();
+        assert_eq!(counts("@ann:x"), (2, 1));
+        // the day is the first one, so that old conversations leave
+        db.purge_chats("2026-03-02").unwrap();
+        assert_eq!(counts("@ann:x"), (1, 0));
+        // switching it off erases the counts
+        db.set_tracking(2, "@ann:x", None).unwrap();
+        assert_eq!(db.tracked_since(2, "@ann:x").unwrap(), None);
+        assert_eq!(counts("@ann:x"), (0, 0));
+        db.set_tracking(2, "@ann:x", Some("2026-02-28")).unwrap();
+        db.record_chat(2, "@ann:x", "three", "2026-03-05", true).unwrap();
+        db.stop_tracking_line(2).unwrap();
+        assert_eq!(db.tracked_since(2, "@ann:x").unwrap(), None);
+        assert_eq!(counts("@ann:x"), (0, 0));
     }
 }

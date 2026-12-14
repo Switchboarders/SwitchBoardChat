@@ -241,6 +241,12 @@ pub async fn ensure_members(line: u64, own_server: &str) -> Result<()> {
     Ok(())
 }
 
+/// `user`'s activity among a line's shifts, which must go back `rules::ACTIVITY_DAYS`
+pub fn activity_of(events: &[Occurrence], user: &str, own_server: &str, now: DateTime<Utc>, tz: Tz) -> rules::Activity {
+    let own = events.iter().filter(|o| rules::title_user(&o.title, own_server).as_deref() == Some(user));
+    rules::activity(own.map(|o| Interval::new(o.start, o.end)), now, tz)
+}
+
 pub async fn is_member(line: u64, user: &str, own_server: &str) -> Result<bool> {
     ensure_members(line, own_server).await?;
     Ok(DbManager::new().is_schedule_member(line, user)?)

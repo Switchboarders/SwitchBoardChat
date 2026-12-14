@@ -12,6 +12,8 @@
   --lamp-wash: #fdf0cc;
   --alert: #a8261d;
   --alert-wash: #fbe9e7;
+  --good: #1d7a3c;
+  --good-wash: #dcf0e0;
   --date-col: 3.25rem;
 }
 
@@ -29,6 +31,8 @@
     --lamp-wash: #3d3315;
     --alert: #ff9a8f;
     --alert-wash: #421f1d;
+    --good: #7fd093;
+    --good-wash: #1c3a26;
   }
 }
 
@@ -67,6 +71,17 @@ button:disabled { opacity: 0.55; cursor: progress; }
   overflow-wrap: anywhere;
 }
 .status { display: flex; gap: 0.9rem; align-items: flex-start; }
+.standings { margin-top: 0.75rem; color: var(--quiet); font-size: 0.9rem; }
+.standings.todo { padding: 0.75rem; border-radius: 0.5rem; background: var(--lamp-wash); color: var(--ink); font-size: 1rem; }
+.standings.todo .standing { font-weight: 650; }
+.standings ol { margin: 0.5rem 0 0; padding-left: 1.3rem; }
+.standings li + li { margin-top: 0.3rem; }
+.standings.offer { padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel); color: var(--ink); font-size: 1rem; }
+.standings.offer .standing { font-weight: 650; }
+.standings p + p { margin-top: 0.35rem; }
+.standings button { margin-top: 0.6rem; }
+.standings details { margin-top: 0.4rem; }
+.standings summary { cursor: pointer; }
 .not-admitted { display: grid; gap: 0.6rem; margin-top: 1rem; padding: 0.75rem; border-radius: 0.5rem; background: var(--lamp-wash); }
 h1 { font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
 #subline { margin-top: 0.25rem; color: var(--quiet); }
@@ -272,6 +287,27 @@ dialog[open] { animation: rise 0.18s ease-out; }
 /* Line settings, for administrators */
 .admin { margin: 1.5rem 0 0; padding: 0 1rem 1rem; background: var(--panel); }
 .admin summary { min-height: 3.25rem; display: list-item; padding-top: 0.9rem; font-weight: 650; cursor: pointer; }
+.respondents { margin: 0 0 0.75rem; padding: 0 1rem; background: var(--panel); }
+.respondents summary { min-height: 3.25rem; padding-top: 0.9rem; font-weight: 650; cursor: pointer; }
+.respondents ul { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.respondents button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem 0.75rem; width: 100%; min-height: 3rem; padding: 0.4rem 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font-weight: 600; overflow-wrap: anywhere; }
+.respondents .who { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+.respondents .states { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.25rem 0.5rem; margin-left: auto; }
+.respondents small { font-size: 0.85rem; font-weight: 400; }
+.respondents .fine { color: var(--quiet); }
+.respondents .todo { padding: 0.1rem 0.45rem; border: 1px solid var(--quiet); border-radius: 0.35rem; font-weight: 600; }
+.dot { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.4rem; border: 2px solid var(--quiet); border-radius: 50%; }
+.dot.active { border-color: var(--good); background: var(--good); }
+.dot.some { border-color: var(--lamp-edge); background: var(--lamp); }
+.dot.never { border-color: var(--alert); background: var(--alert); }
+.respondents .level, .legend li { padding: 0.15rem 0.5rem; border-radius: 0.35rem; font-weight: 600; }
+.level.active { background: var(--good-wash); }
+.level.some { background: var(--lamp-wash); }
+.level.never { background: var(--alert-wash); }
+.respondents .legend ul { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0; }
+.legend li { font-size: 0.85rem; }
+.legend .hint + .hint { margin-top: 0.35rem; }
+.seen-by { margin: 1rem; color: var(--quiet); font-size: 0.85rem; }
 .guide { margin-bottom: 0.25rem; }
 #person-row { margin: 0.75rem 0 1.25rem; }
 #remove-person-confirm { margin-top: 0; }

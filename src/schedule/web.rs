@@ -21,10 +21,12 @@ use tracing::{error, info, warn};
 use super::calendar::{Connection, Occurrence, Scope};
 use super::rules::{self, Interval, Mode, Settings};
 use super::service::{self, Context, Refusal, Session, ShiftRequest};
-use super::{Admins, HORIZON_DAYS, feed, import, link_minutes, links, timezone};
+use super::{Admins, HORIZON_DAYS, feed, import, link_minutes, links, timezone, tracking};
+use crate::agreement::{self, Agreement};
 use crate::api::own_server_name;
 use crate::db_manager::DbManager;
 use crate::rooms;
+use crate::verification;
 use crate::web_chat::{ViaProxy, client_ip, trusted_proxies};
 use crate::web_server::{AppState, FailureLimiter};
 
@@ -54,6 +56,7 @@ pub fn routes() -> Router<Arc<AppState>> {
         .route("/cedule/api/save", post(save))
         .route("/cedule/api/remove", post(remove))
         .route("/cedule/api/settings", post(change_settings))
+        .route("/cedule/api/tracking", post(change_tracking))
         .route("/cedule/api/person", post(change_person))
         .route("/cedule/api/team", get(team))
         .route("/cedule/feed/:token", get(feed::feed))
@@ -290,8 +293,21 @@ async fn state(
         Err(err) => return refusal(Refusal::Calendar(err), tz),
     };
     body["line"] = json!(line);
+    body["verification"] = json!(verification::standing(&app.client, &session.target).await);
+    // null when this server has no confidentiality agreement: the page then says nothing about it
+    body["agreement"] = json!(Agreement::current().and_then(|a| agreement::standing(&a, &session.target)));
     body["admin"] = json!(access.is_admin);
     body["settings"] = json!(access.settings);
+    // null when the line does not count answers
+    body["tracking"] = json!(tracking::standing(line, &session.target));
+    // an administrator looking at someone else's hours also sees how long it is since the last ones
+    if access.is_admin && session.actor != session.target {
+        let now = Utc::now();
+        match calendar.list(now - chrono::Duration::days(rules::ACTIVITY_DAYS), now + chrono::Duration::days(HORIZON_DAYS)).await {
+            Ok(events) => body["activity"] = json!(service::activity_of(&events, &session.target, &own_server, now, tz)),
+            Err(err) => return refusal(Refusal::Calendar(err), tz),
+        }
+    }
     body["shifts"] = shifts.iter().map(|o| shift(o, tz)).collect();
     if access.is_admin {
         match service::is_member(line, &session.target, &own_server).await {
@@ -442,6 +458,8 @@ struct SettingsBody {
     line: u64,
     mode: Mode,
     blocks: Vec<rules::Block>,
+    /// Left as it is when not sent
+    tracking: Option<bool>,
 }
 
 async fn change_settings(
@@ -464,14 +482,67 @@ async fn change_settings(
         Ok(_) => return fail(StatusCode::FORBIDDEN, "not_allowed"),
         Err(response) => return response,
     }
-    let settings = Settings { mode: body.mode, blocks: body.blocks };
+    let db = DbManager::new();
+    let was = match db.get_schedule_settings(body.line) {
+        Ok(settings) => settings.tracking,
+        Err(err) => return internal(err),
+    };
+    let settings = Settings { mode: body.mode, blocks: body.blocks, tracking: body.tracking.unwrap_or(was) };
     if !settings.is_valid() {
         return fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid_settings");
     }
-    if let Err(err) = DbManager::new().set_schedule_settings(body.line, &settings) {
+    if let Err(err) = db.set_schedule_settings(body.line, &settings) {
         return internal(err);
     }
     info!("Schedule: {} changed the settings of line {}", session.actor, body.line);
+    if settings.tracking && !was {
+        // in the background: one message per respondent
+        tokio::spawn(tracking::announce(app.client.clone(), body.line, own_server_name(&app.client)));
+    } else if was && !settings.tracking && let Err(err) = db.stop_tracking_line(body.line) {
+        return internal(err);
+    }
+    reply(StatusCode::OK, json!({ "ok": true }))
+}
+
+#[derive(Deserialize)]
+struct TrackingBody {
+    line: u64,
+    active: bool,
+}
+
+/// A respondent switches the counting of their own answers on or off. Only for oneself: no one, administrator
+/// or not, can do it for another (Law 25, s. 8.1).
+async fn change_tracking(
+    State(app): State<Arc<AppState>>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    Extension(ViaProxy(via_proxy)): Extension<ViaProxy>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let session = match authenticate(&headers, addr, via_proxy) {
+        Ok(session) => session,
+        Err(response) => return response,
+    };
+    let body: TrackingBody = match parse(&body) {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
+    if session.actor != session.target {
+        return fail(StatusCode::FORBIDDEN, "not_allowed");
+    }
+    if let Err(response) = access(&app, &session, body.line).await {
+        return response;
+    }
+    let db = DbManager::new();
+    match db.get_schedule_settings(body.line) {
+        Ok(settings) if settings.tracking || !body.active => {}
+        Ok(_) => return fail(StatusCode::FORBIDDEN, "not_allowed"),
+        Err(err) => return internal(err),
+    }
+    if let Err(err) = tracking::switch(body.line, &session.target, body.active) {
+        return internal(err);
+    }
+    info!("Schedule: {} switched answer tracking {} on line {}", session.actor, if body.active { "on" } else { "off" }, body.line);
     reply(StatusCode::OK, json!({ "ok": true }))
 }
 
@@ -514,7 +585,8 @@ async fn change_person(
     let saved = if body.admitted {
         db.admit_schedule_member(body.line, &session.target)
     } else {
-        db.set_schedule_blocked(body.line, &session.target, true)
+        // someone who left has nothing counted any more
+        db.set_tracking(body.line, &session.target, None).and_then(|()| db.set_schedule_blocked(body.line, &session.target, true))
     };
     if let Err(err) = saved {
         return internal(err);
@@ -549,7 +621,8 @@ async fn team(
     let tz = access.tz;
     let now = Utc::now();
     let events = match service::open_calendar(query.line) {
-        Ok(calendar) => calendar.list(now - chrono::Duration::days(2), now + chrono::Duration::days(HORIZON_DAYS)).await,
+        // far enough back to tell each respondent's last shift
+        Ok(calendar) => calendar.list(now - chrono::Duration::days(rules::ACTIVITY_DAYS), now + chrono::Duration::days(HORIZON_DAYS)).await,
         Err(err) => Err(err),
     };
     let events = match events {
@@ -570,8 +643,10 @@ async fn team(
     let shifts: Vec<Value> = events
         .iter()
         .filter_map(|o| Some((rules::title_user(&o.title, &access.own_server)?, o)))
-        .inspect(|(person, _)| {
-            people.insert(person.clone());
+        .inspect(|(person, o)| {
+            if o.end > now - chrono::Duration::days(2) {
+                people.insert(person.clone());
+            }
         })
         .filter(|(_, o)| o.end > now)
         .map(|(person, o)| {
@@ -580,7 +655,22 @@ async fn team(
             value
         })
         .collect();
-    reply(StatusCode::OK, json!({ "server": access.own_server, "people": people, "shifts": shifts }))
+    // the line's respondents, with where their verification stands (administrators only, like this whole answer)
+    let mut respondents = Vec::new();
+    let in_force = Agreement::current();
+    match DbManager::new().schedule_members(query.line) {
+        Ok(members) => {
+            for user in members {
+                let verification = verification::standing(&app.client, &user).await;
+                let agreement = in_force.as_ref().and_then(|a| agreement::standing(a, &user));
+                let activity = service::activity_of(&events, &user, &access.own_server, now, tz);
+                let tracking = tracking::standing(query.line, &user);
+                respondents.push(json!({ "user": user, "verification": verification, "agreement": agreement, "activity": activity, "tracking": tracking }));
+            }
+        }
+        Err(err) => return internal(err),
+    }
+    reply(StatusCode::OK, json!({ "server": access.own_server, "people": people, "shifts": shifts, "respondents": respondents }))
 }
 
 #[derive(Deserialize)]

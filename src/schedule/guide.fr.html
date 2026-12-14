@@ -62,6 +62,37 @@
 <h2 id="equipe">Voir toute l’équipe</h2>
 <p>Écrivez <code>!cedule</code> et choisissez <em>Équipe</em>. Vous voyez qui répond en ce moment, qui est inscrit chaque jour et les jours où il n’y a personne. Pour quelqu’un qui n’a pas encore d’heures, écrivez son nom sous <em>Voir ou ajouter les heures de quelqu’un</em>.</p>
 
+<h3>Vérification des appareils</h3>
+<p>Toujours dans la vue <em>Équipe</em>, ouvrez <em>Répondants</em> : la liste des personnes admises et, pour chacune, l’état de ses appareils dans Element. Chaque personne doit vérifier les siens, vous ne pouvez pas le faire à sa place. Elle voit la marche à suivre en haut de sa propre page.</p>
+<ul>
+<li><strong>Appareils vérifiés :</strong> rien à faire.</li>
+<li><strong>Appareils pas encore vérifiés :</strong> demandez-lui d’écrire un mot dans sa salle personnelle avec le robot, d’accepter la demande de vérification et de confirmer les émojis.</li>
+<li><strong>Un ou des appareils non vérifiés :</strong> demandez-lui de vérifier chaque session dans Element (<em>Paramètres</em>, puis <em>Sessions</em>) ou de déconnecter celles qu’elle n’utilise plus.</li>
+<li><strong>Aucun appareil connecté :</strong> elle ne s’est encore connectée à Element avec son compte sur aucun appareil, ou s’est déconnectée de tous.</li>
+</ul>
+
+<h3>Entente de confidentialité (Loi 25)</h3>
+<p>Si votre serveur fait signer l’entente dans Element, la même liste dit qui l’a signée et quand. Chaque personne signe elle-même, dans sa salle personnelle avec le robot : elle écrit <code>!entente</code> pour la lire, puis <code>!signer Prénom Nom</code>. <em>Entente à signer de nouveau</em> veut dire que le texte a changé depuis sa signature. Le robot rappelle chaque jour à midi les personnes qui ont été de garde dans le dernier mois et n’ont pas signé.</p>
+
+<h3>Qui est actif</h3>
+<p>La liste donne aussi, pour chaque personne, sa prochaine garde ou sa dernière. Celles qui n’ont <strong>aucune garde depuis 60 jours et rien de prévu</strong> sont marquées, comptées en haut et placées à la fin de la liste. Une personne tout juste admise en fait partie tant qu’elle n’a pas pris d’heures.</p>
+<p>Cela dit qui est <em>inscrit</em> à la garde. Pour savoir qui répond aux messages, voyez ci-dessous. Rien n’est retiré automatiquement : parlez à la personne avant de décider. Ces renseignements servent à organiser la garde ; ne les diffusez pas au-delà de la coordination.</p>
+
+<h3>Qui répond aux conversations</h3>
+<p>Dans <em>Réglages</em>, au bas de la page, cochez <em>Proposer aux répondants de compter leurs réponses</em> puis enregistrez. Le robot explique alors le suivi à chaque répondant, dans sa salle personnelle.</p>
+<p><strong>Rien n’est compté pour une personne tant qu’elle ne l’a pas activé elle-même</strong> sur sa page (<code>!cedule</code>, puis <em>Activer le suivi</em>). Vous ne pouvez pas le faire à sa place : la Loi 25 (article 8.1) exige qu’une personne soit informée et puisse choisir d’activer un outil qui évalue son travail.</p>
+<p>Chaque nom porte alors une couleur, avec les mots à côté. Les comptes portent sur les textos et clavardages reçus pendant ses gardes (<em>Répond souvent : 3 sur 10</em>).</p>
+<ul>
+<li><strong>Vert, répond souvent :</strong> à au moins une conversation sur quatre.</li>
+<li><strong>Jaune, répond parfois :</strong> à moins que cela.</li>
+<li><strong>Rouge, jamais répondu :</strong> à aucune, sur au moins trois reçues. Ces noms sont à la fin de la liste.</li>
+<li><strong>Gris, inconnu :</strong> suivi non activé, ou trop peu de conversations pour juger. Ce n’est pas une faute.</li>
+</ul>
+<p>Une conversation prise par un collègue compte comme non répondue : regardez la tendance, pas un chiffre seul.</p>
+<p><strong>Pourquoi ces comptes :</strong> des personnes nous écrivent quand elles ont besoin d’aide, et la coordination doit savoir qu’on leur répond vraiment. Ils servent à prévoir des gardes tenues par des personnes qui répondent, à aider qui n’y arrive pas, et à retirer l’accès aux conversations aux personnes qui ne participent plus. Ils ne servent à rien d’autre.</p>
+<p>On garde seulement les comptes, pendant 60 jours, jamais les messages. Une personne peut arrêter quand elle veut, ce qui efface ses comptes. Décocher la case efface tout.</p>
+<p><strong>Avant de cocher :</strong> la personne responsable de la protection des renseignements personnels de votre organisme doit évaluer ce suivi (évaluation des facteurs relatifs à la vie privée).</p>
+
 <h2 id="reglages">Choisir comment les heures se prennent</h2>
 <p>Au bas de la page, sous <em>Réglages (administrateur)</em>, pour chaque ligne :</p>
 <ul>

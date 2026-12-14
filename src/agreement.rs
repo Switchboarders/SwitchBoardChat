@@ -56,6 +56,46 @@ impl Agreement {
     }
 }
 
+/// Where a person stands with the agreement in force (shown on the schedule page)
+#[derive(Debug, PartialEq, serde::Serialize)]
+pub struct Standing {
+    /// "signed", "outdated" (signed an earlier text only) or "unsigned"
+    pub status: &'static str,
+    /// Day of the signature of the text in force (YYYY-MM-DD, Toronto), when it is the latest one
+    pub signed_on: Option<String>,
+}
+
+impl Standing {
+    /// `latest`: the person's last signature; `signed_current`: whether any of theirs is of the text in force
+    fn of(latest: Option<&AgreementSignature>, signed_current: bool, agreement: &Agreement) -> Self {
+        let signed_on = latest.filter(|s| s.text_sha256 == agreement.sha256).map(|s| day(s.signed_at));
+        let status = match latest {
+            _ if signed_current => "signed",
+            Some(_) => "outdated",
+            None => "unsigned",
+        };
+        Standing { status, signed_on: signed_on.flatten() }
+    }
+}
+
+/// None when the database cannot be read
+pub fn standing(agreement: &Agreement, user: &str) -> Option<Standing> {
+    let db = DbManager::new();
+    let read = db.get_latest_agreement_signature(user).and_then(|latest| Ok((latest, db.has_signed_agreement(user, &agreement.sha256)?)));
+    match read {
+        Ok((latest, signed_current)) => Some(Standing::of(latest.as_ref(), signed_current, agreement)),
+        Err(err) => {
+            error!("Agreement: database error: {err}");
+            None
+        }
+    }
+}
+
+fn day(unix: i64) -> Option<String> {
+    use chrono::TimeZone;
+    chrono_tz::America::Toronto.timestamp_opt(unix, 0).single().map(|t| t.format("%Y-%m-%d").to_string())
+}
+
 #[derive(Debug, PartialEq)]
 pub enum Command {
     Show,
@@ -284,6 +324,26 @@ mod tests {
         assert_eq!(a.sha256, Agreement::build("v2", BUILTIN_FR, BUILTIN_EN, "Marie Tremblay, vie.privee@example.org").sha256);
         assert_ne!(a.sha256, Agreement::build("v1", BUILTIN_FR, BUILTIN_EN, "Autre Personne, x@example.org").sha256);
         assert_ne!(a.sha256, Agreement::build("v1", &BUILTIN_FR.replace("3 ans", "5 ans"), BUILTIN_EN, "Marie Tremblay, vie.privee@example.org").sha256);
+    }
+
+    #[test]
+    fn standing_follows_the_signatures() {
+        let agreement = Agreement::build("v2", BUILTIN_FR, BUILTIN_EN, "x@example.org");
+        let signature = |sha: &str| AgreementSignature {
+            respondant_username: "@marie:example.org".into(),
+            typed_name: "Marie Tremblay".into(),
+            version: "v1".into(),
+            text_sha256: sha.into(),
+            // 2026-10-13 23:00 UTC, still the 13th in Toronto
+            signed_at: 1_791_932_400,
+            event_id: "$evt".into(),
+            device_id: None,
+            device_verified: false,
+        };
+        assert_eq!(Standing::of(None, false, &agreement), Standing { status: "unsigned", signed_on: None });
+        assert_eq!(Standing::of(Some(&signature("old")), false, &agreement), Standing { status: "outdated", signed_on: None });
+        let current = signature(&agreement.sha256);
+        assert_eq!(Standing::of(Some(&current), true, &agreement), Standing { status: "signed", signed_on: Some("2026-10-13".into()) });
     }
 
     #[test]
