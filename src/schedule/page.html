@@ -35,6 +35,10 @@
       <p data-t="notAdmitted"></p>
       <button type="button" id="admit" class="primary" data-t="admit"></button>
     </div>
+    <div id="activity" class="standings" hidden></div>
+    <div id="devices" class="standings" hidden></div>
+    <div id="agreement" class="standings" hidden></div>
+    <div id="tracking" class="standings" hidden></div>
     <div id="views" class="scope views" hidden>
       <label><input type="radio" name="view" value="person" checked><span id="view-person"></span></label>
       <label><input type="radio" name="view" value="team"><span data-t="team"></span></label>
@@ -49,8 +53,20 @@
     </form>
   </header>
 
+  <details id="respondents" class="respondents" hidden>
+    <summary id="respondents-title"></summary>
+    <p class="hint" id="respondents-hint"></p>
+    <div id="respondents-legend" class="legend" hidden>
+      <ul id="respondents-levels"></ul>
+      <p class="hint" id="respondents-legend-text"></p>
+      <p class="hint" data-t="trackingWhy"></p>
+    </div>
+    <ul id="respondent-list"></ul>
+  </details>
+
   <div id="weeks"></div>
   <button id="more" type="button" class="more" data-t="more" hidden></button>
+  <p id="seen-by" class="seen-by" hidden></p>
 
   <details id="admin" class="admin" hidden>
     <summary data-t="adminTitle"></summary>
@@ -72,6 +88,12 @@
       <h2 data-t="blocksTitle"></h2>
       <ul id="block-list" class="block-list"></ul>
       <button type="button" id="add-block" class="secondary" data-t="addBlock"></button>
+      <fieldset class="mode">
+        <legend data-t="trackingTitle"></legend>
+        <label class="check"><input type="checkbox" name="tracking"><span data-t="trackingLabel"></span></label>
+        <p class="hint" data-t="trackingHint"></p>
+        <p class="hint" data-t="trackingWhy"></p>
+      </fieldset>
       <button type="submit" class="primary" data-t="saveSettings"></button>
     </form>
 

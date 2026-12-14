@@ -49,6 +49,18 @@ On the page:
 
 - **Team** shows who is on for the next four weeks, and the days with nobody. Tap a name to edit that person's
   hours, or type a name under *See or add someone’s hours*.
+- **Team** → *Respondents* lists the admitted people with the verification of their Element devices: all
+  verified, some not, none yet, or no device. Each person also sees their own status at the top of their page,
+  with the steps to fix it. Only administrators see other people's. Where the server has a confidentiality
+  agreement ([confidentiality-agreement.md](confidentiality-agreement.md)), both places also say whether it is signed
+  (and when), or to be signed again.
+  It also gives each person's next or last shift, and marks those with none for 60 days and none planned. This is
+  worked out from the calendar each time it is shown (the last year of it) and not stored. Shifts say who was down
+  to answer, not who did.
+- **Answer tracking** (off by default): *Settings* → *Offer respondents to have their answers counted*. The bot
+  tells each respondent, and counting starts only for those who switch it on themselves on their page (Law 25,
+  s. 8.1; an administrator cannot). The page then shows, over 60 days, how many of the conversations received
+  while on duty they wrote in. See [law25.md](law25.md) for what is kept.
 - **Settings** (bottom of the page): free hours or fixed blocks, removing a respondent, and, for the built-in
   calendar, **Import from another calendar**.
 

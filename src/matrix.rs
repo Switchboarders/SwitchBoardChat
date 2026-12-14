@@ -7,6 +7,7 @@ use crate::deny_list::{self, DenyCheck};
 use crate::help;
 use crate::macros;
 use crate::persistent_session::PersistentSession;
+use crate::schedule::tracking;
 use crate::web_server::QueryParams;
 use crate::{names, rooms};
 use anyhow::{Result, anyhow};
@@ -534,6 +535,11 @@ impl Matrix {
                                     info!("Message sent to room {}", room_id);
                                     // Respondents owe an answer; a brand new room also gets the "new conversation" ping
                                     attention::inbound(&room_id);
+                                    // counted only for those on duty who asked for it; not while one of them
+                                    // is alone with the caller (the others do not get the message)
+                                    if parsed_caller_did != 0 && !db_manager.is_room_in_one_to_one(room_id.clone()).unwrap_or(false) {
+                                        tracking::received(call_center_id, &room_id);
+                                    }
                                     if new_room_created {
                                         tokio::spawn(attention::announce_new_room(
                                             self.session.get_client().await,

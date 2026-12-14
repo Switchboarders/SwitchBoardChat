@@ -53,6 +53,18 @@ Sur la page :
 - **Équipe** montre qui est de garde pour les quatre prochaines semaines, et les jours sans personne. Touchez un
   nom pour modifier les heures de cette personne, ou écrivez un nom sous *Voir ou ajouter les heures de
   quelqu’un*.
+- **Équipe** → *Répondants* donne la liste des personnes admises avec la vérification de leurs appareils
+  Element : tous vérifiés, certains non, aucun encore, ou aucun appareil. Chacun voit aussi son propre état en haut
+  de sa page, avec la marche à suivre. Seuls les administrateurs voient celui des autres. Là où le serveur a une
+  entente de confidentialité ([confidentiality-agreement.md](confidentiality-agreement.md)), les deux endroits disent
+  aussi si elle est signée (et quand), ou à signer de nouveau.
+  La liste donne aussi la prochaine ou la dernière garde de chacun, et marque les personnes qui n’en ont aucune
+  depuis 60 jours ni de prévue. C’est calculé à partir de l’agenda (sa dernière année) à chaque affichage, sans rien
+  enregistrer. Les plages disent qui était inscrit pour répondre, pas qui a répondu.
+- **Suivi des réponses** (désactivé par défaut) : *Réglages* → *Proposer aux répondants de compter leurs réponses*.
+  Le robot en informe chaque répondant, et le compte ne commence que pour ceux qui l’activent eux-mêmes sur leur page
+  (Loi 25, art. 8.1 ; un administrateur ne peut pas le faire). La page montre alors, sur 60 jours, à combien des
+  conversations reçues pendant leurs gardes ils ont écrit. Voir [law25.md](law25.md) pour ce qui est conservé.
 - **Réglages** (au bas de la page) : heures libres ou plages fixes, retrait d’un répondant et, pour l’agenda
   intégré, **Importer un autre agenda**.
 

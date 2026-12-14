@@ -12,6 +12,7 @@ pub mod links;
 pub mod rules;
 pub mod service;
 pub mod setup;
+pub mod tracking;
 pub mod web;
 
 use std::env;

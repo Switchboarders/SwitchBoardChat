@@ -62,6 +62,37 @@
 <h2 id="team">See the whole team</h2>
 <p>Write <code>!schedule</code> and choose <em>Team</em>. You see who is on now, who is signed up each day and the days with nobody. For someone who has no hours yet, type their name under <em>See or add someone’s hours</em>.</p>
 
+<h3>Device verification</h3>
+<p>Still in the <em>Team</em> view, open <em>Respondents</em>: the list of admitted people and, for each, where their devices stand in Element. Each person verifies their own, you cannot do it for them. They see the steps at the top of their own page.</p>
+<ul>
+<li><strong>Devices verified:</strong> nothing to do.</li>
+<li><strong>Devices not verified yet:</strong> ask them to write a word in their personal room with the bot, accept the verification request and confirm the emoji.</li>
+<li><strong>One or more devices not verified:</strong> ask them to verify each session in Element (<em>Settings</em>, then <em>Sessions</em>) or to sign out the ones they no longer use.</li>
+<li><strong>No device signed in:</strong> they have not signed in to Element with their account on any device yet, or have signed out of all of them.</li>
+</ul>
+
+<h3>Confidentiality agreement (Law 25)</h3>
+<p>If your server has the agreement signed in Element, the same list says who has signed it and when. Each person signs it themselves, in their personal room with the bot: they write <code>!agreement</code> to read it, then <code>!sign First Last</code>. <em>Agreement to sign again</em> means the text changed since they signed. Every day at noon, the bot reminds those who were on duty in the past month and have not signed.</p>
+
+<h3>Who is active</h3>
+<p>The list also gives each person’s next shift, or their last one. Those with <strong>no shift for 60 days and none planned</strong> are marked, counted at the top and placed at the end of the list. Someone just admitted is among them until they take some hours.</p>
+<p>This says who is <em>down</em> for a shift. For who answers messages, see below. Nobody is removed automatically: talk to the person before deciding. Use this to organise the schedule, and do not pass it beyond the coordinators.</p>
+
+<h3>Who answers conversations</h3>
+<p>In <em>Settings</em>, at the bottom of the page, tick <em>Offer respondents to have their answers counted</em> and save. The bot then explains the tracking to each respondent, in their personal room.</p>
+<p><strong>Nothing is counted for a person until they turn it on themselves</strong> on their page (<code>!schedule</code>, then <em>Turn tracking on</em>). You cannot do it for them: Law 25 (section 8.1) requires that a person be told about, and choose to activate, a tool that assesses their work.</p>
+<p>Each name then has a colour, with words beside it. The counts cover the texts and web chats received while the person was on duty (<em>Answers often: 3 of 10</em>).</p>
+<ul>
+<li><strong>Green, answers often:</strong> at least one conversation in four.</li>
+<li><strong>Yellow, answers sometimes:</strong> fewer than that.</li>
+<li><strong>Red, never answered:</strong> none, of at least three received. These names are at the end of the list.</li>
+<li><strong>Grey, unknown:</strong> tracking not turned on, or too few conversations to judge. That is not a fault.</li>
+</ul>
+<p>A conversation a colleague took counts as not answered: look at the trend, not one number.</p>
+<p><strong>Why these counts:</strong> people write to us when they need help, and the coordinators need to know they really get an answer. The counts are used to schedule people who answer, to help anyone who is struggling, and to withdraw access to conversations from those who no longer take part. They are used for nothing else.</p>
+<p>Only the counts are kept, for 60 days, never the messages. A person can stop whenever they like, which erases their counts. Unticking the box erases everything.</p>
+<p><strong>Before ticking it:</strong> your organisation’s person in charge of the protection of personal information should assess this tracking (privacy impact assessment).</p>
+
 <h2 id="settings">Choose how hours are picked</h2>
 <p>At the bottom of the page, under <em>Settings (administrator)</em>, for each line:</p>
 <ul>

@@ -109,6 +109,40 @@ The bridge also keeps the calendar's credentials (encrypted), the blocks, the Ma
 for 30 minutes, a hash of each page link with who asked for it. No information about callers is involved. The
 logs name who changed whose hours.
 
+What the schedule page shows administrators about each respondent, for organising the on-call schedule:
+
+- their next or last shift, and whether there was none for 60 days with none planned (worked out from the
+  calendar at each display, never stored);
+- whether their Matrix devices are verified;
+- whether and when they signed the confidentiality agreement.
+
+Each respondent's own page says that the coordinators see these. The page only points things out: no one is
+removed or refused automatically. Include this in the privacy impact assessment, and decide how long past shifts
+are kept.
+
+**Answer tracking** (off unless an administrator offers it on a line).
+
+*Purpose, as told to respondents:* people write to the service when they need help, and the coordinators need to
+know they really get an answer. The counts are used to schedule people who answer, to help anyone who is
+struggling, and to withdraw access to conversations from those who no longer take part (fewer people able to read
+what callers write). Used for nothing else. If your organisation's reasons differ, change the text shown
+(`src/schedule/page.js`, `src/schedule/tracking.rs`) before offering it.
+
+Counting who answers is profiling in the sense of section 8.1 (it analyses a person's work performance), so:
+
+- the bot tells each respondent what would be counted, why, for how long, and whom to contact;
+- nothing is counted for a person until **they** switch it on, on their own page; an administrator cannot;
+- kept in the bridge's database: who switched it on and when; and per conversation, a fingerprint of its room, the
+  day, and whether they wrote in it. No message, no caller number, no time of day, no delay;
+- rows older than 60 days are deleted. Switching it off, leaving the line or the administrator withdrawing the
+  offer erases them;
+- seen by the line's administrators (and by the person), as "answered N of M" with a colour: green for one in four
+  or more, yellow for fewer, red for none of at least three, grey when unknown. No action follows automatically;
+- not switching it on has no effect in the software. Whether your organisation may ask for it as a condition of
+  volunteering is a question for your person in charge of personal information, not for the software.
+
+Do the privacy impact assessment (section 3.3) before offering it.
+
 ## 6. Incident procedure (outline)
 
 1. Contain: stop the bridge (`docker compose stop`), rotate `PHONE_ENC_KEY` is *not* enough

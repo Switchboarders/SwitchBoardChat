@@ -717,3 +717,61 @@ impl UserVerificationHandler {
         })
     }
 }
+
+/// How far a person's Element sessions are verified, as the bridge sees them (shown on the schedule page)
+#[derive(Debug, PartialEq, serde::Serialize)]
+pub struct Standing {
+    /// "verified" (every session), "partial" (some), "unverified" (none) or "none" (no session known)
+    pub status: &'static str,
+    pub devices: usize,
+    pub unverified: usize,
+}
+
+impl Standing {
+    /// One entry per session: whether it is verified
+    fn of(sessions: impl IntoIterator<Item = bool>) -> Self {
+        let (devices, verified) = sessions.into_iter().fold((0, 0), |(all, ok), is_ok| (all + 1, ok + usize::from(is_ok)));
+        let status = match (devices, verified) {
+            (0, _) => "none",
+            (_, 0) => "unverified",
+            (all, ok) if ok < all => "partial",
+            _ => "verified",
+        };
+        Standing { status, devices, unverified: devices - verified }
+    }
+}
+
+/// Where the person's sessions stand. None when it cannot be told.
+pub async fn standing(client: &Client, user: &str) -> Option<Standing> {
+    let user = UserId::parse(user).ok()?;
+    let held = sessions(client, &user).await?;
+    if held.status != "none" {
+        return Some(held);
+    }
+    // The bridge keeps the keys of those it shares a room with: ask the server about anyone else
+    if let Err(err) = client.encryption().request_user_identity(&user).await {
+        tracing::warn!("The devices of {user} could not be asked for: {err}");
+        return None;
+    }
+    sessions(client, &user).await
+}
+
+/// From the keys the bridge holds
+async fn sessions(client: &Client, user: &UserId) -> Option<Standing> {
+    let devices = client.encryption().get_user_devices(user).await.ok()?;
+    // a dehydrated device is nobody's session: Element keeps it to receive keys while signed out
+    Some(Standing::of(devices.devices().filter(|d| !d.is_dehydrated()).map(|d| d.is_verified())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn standing_follows_the_sessions() {
+        assert_eq!(Standing::of([]).status, "none");
+        assert_eq!(Standing::of([false, false]).status, "unverified");
+        assert_eq!(Standing::of([true, false, true]), Standing { status: "partial", devices: 3, unverified: 1 });
+        assert_eq!(Standing::of([true]), Standing { status: "verified", devices: 1, unverified: 0 });
+    }
+}
