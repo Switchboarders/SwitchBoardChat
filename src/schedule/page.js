@@ -93,14 +93,12 @@ const TEXT = {
     trackingTitle: 'Suivi des réponses',
     trackingLabel: 'Proposer aux répondants de compter leurs réponses',
     trackingHint: 'À l’enregistrement, le robot explique le suivi à chacun. Sauf si vous le rendez obligatoire, rien n’est compté pour une personne tant qu’elle ne l’a pas activé elle-même (Loi 25). Décocher efface tous les comptes.',
-    trackingRequiredLabel: 'Obligatoire : compter les réponses de tous les répondants qui ont signé l’entente à jour',
-    trackingRequiredHint: 'L’entente de confidentialité mentionne ce suivi : les répondants doivent la signer de nouveau, et le comptage commence pour chacun le jour de sa signature. Personne ne peut l’arrêter. Prévenez-les avant : à l’enregistrement, le robot leur écrit. Décocher efface les comptes de ceux qui ne l’avaient pas choisi.',
+    trackingRequiredLabel: 'Obligatoire : compter les réponses de tous les répondants',
+    trackingRequiredHint: 'Le comptage commence tout de suite pour tous les répondants de la ligne. Ils n’ont rien à faire, ne peuvent pas l’arrêter et le robot ne leur écrit pas : prévenez-les vous-même (Loi 25). Chacun voit ses comptes et la raison sur sa page. Décocher efface les comptes de ceux qui ne l’avaient pas choisi.',
     trackingWhy: 'Pourquoi : des personnes nous écrivent quand elles ont besoin d’aide, et la coordination doit savoir qu’on leur répond vraiment. Ces comptes servent à prévoir des gardes tenues par des personnes qui répondent, à aider qui n’y arrive pas, et à retirer l’accès aux conversations aux personnes qui ne participent plus. Ils ne servent à rien d’autre.',
     tracking: {
       off: 'Suivi des réponses non activé',
-      required: 'Suivi obligatoire, prévu par l’entente de confidentialité.',
-      waiting: 'Le suivi commencera le jour où vous signerez l’entente à jour.',
-      waitingTheirs: 'Suivi en attente de la signature de l’entente',
+      required: 'Suivi obligatoire : la coordination compte vos réponses.',
       offer: 'La coordination propose de compter les conversations reçues pendant vos gardes et celles auxquelles vous répondez. Rien n’est compté sans votre accord. Aucun message n’est gardé, seulement les comptes, pendant 60 jours. Vous pouvez arrêter quand vous voulez.',
       mine: (answered, received) => received
         ? `Vous avez répondu à ${answered} conversation${answered > 1 ? 's' : ''} sur ${received}`
@@ -111,7 +109,7 @@ const TEXT = {
       },
       since: (day) => (day ? `depuis le ${day}` : '60 jours'),
       levels: { active: 'Répond souvent', some: 'Répond parfois', never: 'Jamais répondu', unknown: 'Inconnu' },
-      legend: 'Vert : au moins une conversation sur quatre. Jaune : moins. Rouge : aucune, sur au moins trois. Gris : pas de suivi (non activé ou entente non signée), ou trop peu pour juger.',
+      legend: 'Vert : au moins une conversation sur quatre. Jaune : moins. Rouge : aucune, sur au moins trois. Gris : suivi non activé, ou trop peu pour juger.',
       whyTitle: 'Pourquoi ces comptes ?',
       chip: (label, n) => `${label} : ${n}`,
       start: 'Activer le suivi',
@@ -170,7 +168,6 @@ const TEXT = {
       partly_done: 'Les nouvelles heures sont enregistrées, mais les anciennes sont restées. Retirez-les.',
       invalid_settings: 'Vérifiez les plages : chacune a un début et une fin, et il en faut au moins une pour les plages fixes.',
       tracking_required: 'Le suivi est obligatoire sur cette ligne : il ne peut pas être arrêté.',
-      agreement_needed: 'Il faut d’abord configurer l’entente de confidentialité.',
       too_many_requests: 'Trop d’essais. Attendez quelques minutes.',
       unknown_person: 'Aucun compte à ce nom. Écrivez-le comme dans Element : @nom.',
       not_admitted: 'Admettez d’abord cette personne comme répondant.',
@@ -275,14 +272,12 @@ const TEXT = {
     trackingTitle: 'Answer tracking',
     trackingLabel: 'Offer respondents to have their answers counted',
     trackingHint: 'When saved, the bot explains the tracking to each of them. Unless you make it required, nothing is counted for a person until they turn it on themselves (Law 25). Unticking erases all counts.',
-    trackingRequiredLabel: 'Required: count the answers of every respondent who signed the current agreement',
-    trackingRequiredHint: 'The confidentiality agreement mentions this tracking: respondents must sign it again, and counting starts for each of them on the day they sign. No one can stop it. Tell them beforehand: when saved, the bot writes to them. Unticking erases the counts of those who had not chosen it.',
+    trackingRequiredLabel: 'Required: count the answers of every respondent',
+    trackingRequiredHint: 'Counting starts at once for every respondent of the line. They have nothing to do, cannot stop it, and the bot does not write to them: tell them yourself (Law 25). Each sees their own counts and the reason on their page. Unticking erases the counts of those who had not chosen it.',
     trackingWhy: 'Why: people write to us when they need help, and the coordinators need to know they really get an answer. The counts are used to schedule people who answer, to help anyone who is struggling, and to withdraw access to conversations from those who no longer take part. They are used for nothing else.',
     tracking: {
       off: 'Answer tracking not turned on',
-      required: 'Tracking is required, as the confidentiality agreement says.',
-      waiting: 'Tracking will start the day you sign the current agreement.',
-      waitingTheirs: 'Tracking waiting for the agreement to be signed',
+      required: 'Tracking is required: the coordinators count your answers.',
       offer: 'The coordinators propose to count the conversations received while you are on duty and those you answer. Nothing is counted without your agreement. No message is kept, only the counts, for 60 days. You can stop whenever you like.',
       mine: (answered, received) => received
         ? `You answered ${answered} of ${received} conversation${received > 1 ? 's' : ''}`
@@ -293,7 +288,7 @@ const TEXT = {
       },
       since: (day) => (day ? `since ${day}` : 'past 60 days'),
       levels: { active: 'Answers often', some: 'Answers sometimes', never: 'Never answered', unknown: 'Unknown' },
-      legend: 'Green: at least one conversation in four. Yellow: fewer. Red: none, of at least three. Grey: not counted (not turned on or agreement not signed), or too few to judge.',
+      legend: 'Green: at least one conversation in four. Yellow: fewer. Red: none, of at least three. Grey: tracking not turned on, or too few to judge.',
       whyTitle: 'Why these counts?',
       chip: (label, n) => `${label}: ${n}`,
       start: 'Turn tracking on',
@@ -352,7 +347,6 @@ const TEXT = {
       partly_done: 'The new hours are saved, but the old ones stayed. Please remove them.',
       invalid_settings: 'Check the blocks: each needs a start and an end, and fixed blocks need at least one.',
       tracking_required: 'Tracking is required on this line: it cannot be stopped.',
-      agreement_needed: 'The confidentiality agreement has to be set up first.',
       too_many_requests: 'Too many attempts. Wait a few minutes.',
       unknown_person: 'No account with that name. Write it as in Element: @name.',
       not_admitted: 'Admit this person as a respondent first.',
@@ -573,9 +567,7 @@ function renderTracking() {
   if (box.hidden) return;
   const offer = state.self && !tracking.active && !tracking.required;
   box.classList.toggle('offer', offer);
-  // required: counted from the day the agreement is signed, and no choice to make
-  const idle = tracking.required ? (state.self ? t.tracking.waiting : t.tracking.waitingTheirs) : t.tracking.off;
-  const standing = element('p', 'standing', tracking.active ? countsText(tracking, state.self ? t.tracking.mine : t.tracking.theirs) : idle);
+  const standing = element('p', 'standing', tracking.active ? countsText(tracking, state.self ? t.tracking.mine : t.tracking.theirs) : t.tracking.off);
   standing.prepend(dot(tracking.level));
   const parts = [standing];
   if (tracking.required) parts.push(element('p', null, t.tracking.required));
@@ -627,7 +619,7 @@ function renderRespondents() {
     who.append(name);
     if (r.activity) who.append(element('small', idle(r) ? 'todo' : 'fine', activityText(r.activity)));
     if (r.tracking) {
-      const text = r.tracking.active ? countsText(r.tracking, t.tracking.theirs) : r.tracking.required ? t.tracking.waitingTheirs : t.tracking.off;
+      const text = r.tracking.active ? countsText(r.tracking, t.tracking.theirs) : t.tracking.off;
       who.append(element('small', r.tracking.level ? `level ${r.tracking.level}` : 'fine', text));
     }
     const states = element('span', 'states');

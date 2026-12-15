@@ -65,8 +65,9 @@ Sur la page :
   Le robot en informe chaque répondant, et le compte ne commence que pour ceux qui l’activent eux-mêmes sur leur page
   (Loi 25, art. 8.1 ; un administrateur ne peut pas le faire). La page montre alors, sur 60 jours, à combien des
   conversations reçues pendant leurs gardes ils ont écrit. Un administrateur peut aussi cocher **Obligatoire** : le
-  suivi couvre alors tout répondant qui a signé l’entente de confidentialité (article 5, qui le dit), à partir du
-  jour de sa signature, et personne ne peut l’arrêter. Voir [law25.md](law25.md) pour ce qui est conservé.
+  suivi couvre alors tous les répondants de la ligne, tout de suite, sans rien à activer ni à signer de leur part, et
+  personne ne peut l’arrêter. Le robot ne leur écrit pas : l’organisme doit les prévenir (l’article 5 de l’entente le
+  fait, pour ceux qui la signent). Voir [law25.md](law25.md) pour ce qui est conservé.
 - **Réglages** (au bas de la page) : heures libres ou plages fixes, retrait d’un répondant et, pour l’agenda
   intégré, **Importer un autre agenda**.
 

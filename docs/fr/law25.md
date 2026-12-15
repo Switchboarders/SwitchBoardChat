@@ -154,20 +154,19 @@ donc :
 - ne pas l’activer n’a aucun effet dans le logiciel. Votre organisme peut-il l’exiger comme condition de bénévolat ?
   La question relève de la personne responsable des renseignements personnels, pas du logiciel.
 
-**Suivi obligatoire** (un administrateur coche *Obligatoire* dans les réglages de la ligne). La personne ne choisit
-plus : l'information doit donc venir d'abord et pouvoir se prouver :
+**Suivi obligatoire** (un administrateur coche *Obligatoire* dans les réglages de la ligne). La personne n'a rien à
+faire : rien à activer, rien à signer, aucun message du robot. L'information doit donc venir d'abord, de l'organisme, et
+le logiciel ne peut pas prouver qu'elle a été donnée :
 
-- l'entente de confidentialité a un article (5, *Le suivi de mes réponses*) qui donne les fins, ce qui est conservé,
-  pendant combien de temps (le nombre de jours vient du code), qui le voit et à qui poser ses questions ; chaque
-  répondant signe le nouveau texte (la signature prouve qu'il a été informé, voir
-  [confidentiality-agreement.md](confidentiality-agreement.md)) ;
-- le comptage commence **le jour où la personne signe** l'entente en vigueur, jamais avant ; d'ici là, la page dit
-  qu'il est en attente. Si le texte change de nouveau, le comptage s'interrompt jusqu'à une nouvelle signature ;
-- le robot écrit aussi à chaque répondant quand la case est cochée, et la personne qui dirige le service devrait les
-  prévenir avant ;
+- dites à chaque répondant, avant, ce qui est compté, pourquoi, pendant combien de temps, qui le voit et à qui poser ses
+  questions (le texte du robot dans `src/schedule/tracking.rs` et l'article 5 de l'entente peuvent servir de base), et
+  gardez une trace du moment et de la manière ;
+- l'article 5 de l'entente de confidentialité le dit aussi, pour ceux qui la signent (voir
+  [confidentiality-agreement.md](confidentiality-agreement.md)) ; chacun voit aussi ses comptes et la raison sur sa
+  propre page (`!cedule`) ;
+- le comptage couvre tous les répondants de garde sur la ligne, dès que la case est cochée ;
 - personne ne peut l'arrêter depuis la page. Décocher *Obligatoire* efface les comptes de tous ceux qui ne l'avaient
-  pas choisi ;
-- on ne peut pas le cocher sur un serveur où l'entente n'est pas configurée (`PRIVACY_OFFICER`).
+  pas choisi.
 
 Faites l’évaluation des facteurs relatifs à la vie privée (article 3.3) avant de le proposer ou de l'exiger, et
 faites lire l'article 5 par la personne responsable des renseignements personnels et par un juriste.

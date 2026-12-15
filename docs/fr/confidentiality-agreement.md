@@ -30,7 +30,7 @@ le bénévolat et 3 ans après; pour l'instant, supprimer les lignes plus ancien
 | Variable | Rôle |
 |---|---|
 | `PRIVACY_OFFICER` | **Obligatoire** pour activer l'entente : comment joindre la personne responsable de la protection des renseignements personnels, par ex. `vie.privee@exemple.org` (une adresse générique garde la personne anonyme; le texte précise déjà à qui elle s'adresse). Inscrit dans le texte. |
-| `AGREEMENT_VERSION` | Étiquette montrée aux bénévoles (défaut `2026-12-15`). À changer quand le texte change. |
+| `AGREEMENT_VERSION` | Étiquette montrée aux bénévoles (défaut `2026-12-15b`). À changer quand le texte change. |
 | `AGREEMENT_FR_FILE`, `AGREEMENT_EN_FILE` | Chemins (dans le conteneur) de votre propre texte, qui remplace celui intégré (`src/agreement/entente.*.md`). Mettre `{RESPONSABLE}` à l'endroit de la personne responsable et `{JOURS}` pour le nombre de jours de conservation des comptes de réponses. |
 
 ## Article 5 : le suivi des réponses
@@ -38,12 +38,12 @@ le bénévolat et 3 ans après; pour l'instant, supprimer les lignes plus ancien
 Depuis le 2026-12-15, le texte intégré a un article 5, *Le suivi de mes réponses* (le suivi des réponses de la page des
 horaires, voir [law25.md](law25.md)). Il dit les fins, ce qui est conservé (le jour et si le bénévole a écrit dans
 une conversation : aucun message, rien sur l'appelant), pendant combien de temps, qui le voit et à qui poser ses
-questions. C'est ce qui rend possible le suivi **obligatoire** : une ligne peut alors compter tout bénévole qui a
-signé ce texte, à partir du jour de sa signature.
+questions. Il informe les bénévoles par écrit ; le suivi **obligatoire** d'une ligne n'attend pas la signature (il
+compte tous les répondants de la ligne, tout de suite).
 
 Changer le texte change l'empreinte, donc **tous les bénévoles sont invités à signer de nouveau** (le rappel
-quotidien reprend). Si vous utilisez vos propres fichiers de texte, ajoutez un article équivalent avant de cocher
-*Obligatoire*, et si vous n'utilisez pas le suivi des réponses, retirez l'article 5 de votre texte.
+quotidien reprend). Si vous utilisez vos propres fichiers de texte, ajoutez un article équivalent, et si vous
+n'utilisez pas le suivi des réponses, retirez l'article 5 de votre texte.
 
 ## SwitchBoard
 

@@ -1,8 +1,9 @@
 //! Which conversations each respondent answered, counted for the coordinators.
 //!
-//! Law 25, s. 8.1: this analyses a person's work, so a person is counted only after being told what is counted:
-//! either they switch it on for themselves (the line offers it), or the line requires it and they have signed the
-//! confidentiality agreement, which says so (and then counting starts the day they sign, never before).
+//! Law 25, s. 8.1: this analyses a person's work, so the people counted have to be told what is counted. Two ways:
+//! the line offers it and each respondent switches it on for themselves, or the line requires it of everyone, in
+//! which case the organisation has told them outside the software (the agreement has a clause for it, and each
+//! respondent's page shows their own counts and why). The software does not ask for, or record, their approval.
 //! Kept per respondent and conversation: the day, and whether they wrote in it. The conversation is a fingerprint
 //! of its room: no message, nothing about the caller. Rows older than DAYS are deleted. See docs/law25.md.
 
@@ -11,7 +12,6 @@ use matrix_sdk::Client;
 use tracing::{info, warn};
 
 use super::{service, timezone};
-use crate::agreement::{self, Agreement};
 use crate::crypto;
 use crate::db_manager::DbManager;
 use crate::userroom::UserRoom;
@@ -24,9 +24,9 @@ const MIN_JUDGED: u64 = 3;
 /// Where one person stands on a line that counts
 #[derive(Debug, PartialEq, serde::Serialize)]
 pub struct Standing {
-    /// The person is counted: they switched it on, or the line requires it and they signed the agreement
+    /// The person is counted: they switched it on, or the line requires it of everyone
     pub active: bool,
-    /// The line requires it of every respondent: it is not a choice, and it starts when they sign the agreement
+    /// The line requires it of every respondent: it is not a choice
     pub required: bool,
     /// The first day the counts cover, when it was switched on less than DAYS ago
     pub since: Option<String>,
@@ -57,7 +57,7 @@ enum Counting {
     Off,
     /// Offered: each respondent decides for themselves
     Chosen,
-    /// Required of everyone who signed the agreement
+    /// Required of every respondent
     Required,
 }
 
@@ -69,24 +69,19 @@ fn counting(db: &DbManager, line: u64) -> Counting {
     }
 }
 
-/// Whether a person is counted: they chose it, or the line requires it and they signed the agreement in force
-fn is_counted(counting: Counting, chose: bool, signed: bool) -> bool {
-    counting != Counting::Off && (chose || (counting == Counting::Required && signed))
+/// Whether a person is counted: they chose it, or the line requires it of everyone
+fn is_counted(counting: Counting, chose: bool) -> bool {
+    counting == Counting::Required || (counting == Counting::Chosen && chose)
 }
 
-fn signed(agreement: Option<&Agreement>, user: &str) -> bool {
-    agreement.and_then(|agreement| agreement::standing(agreement, user)).is_some_and(|standing| standing.status == "signed")
-}
-
-/// Whether this person is counted now. The day a person becomes covered by a requirement is noted here.
-fn counted(db: &DbManager, counting: Counting, agreement: Option<&Agreement>, line: u64, user: &str) -> rusqlite::Result<bool> {
+/// Whether this person is counted now. The day a requirement first reaches a person is noted here.
+fn counted(db: &DbManager, counting: Counting, line: u64, user: &str) -> rusqlite::Result<bool> {
     let chose = db.tracked_since(line, user)?.is_some();
-    // the agreement is looked at only when it decides
-    let covered = counting == Counting::Required && !chose && signed(agreement, user);
-    if covered {
+    let counted = is_counted(counting, chose);
+    if counted && !chose {
         db.set_required_tracking(line, user, &day(0))?;
     }
-    Ok(is_counted(counting, chose, covered))
+    Ok(counted)
 }
 
 /// The person switches the counting of their own answers on or off
@@ -94,14 +89,14 @@ pub fn switch(line: u64, user: &str, on: bool) -> rusqlite::Result<()> {
     DbManager::new().set_tracking(line, user, on.then(|| day(0)).as_deref())
 }
 
-/// None when the line does not count. `agreement`: the one in force, if this server has one.
-pub fn standing(line: u64, user: &str, agreement: Option<&Agreement>) -> Option<Standing> {
+/// None when the line does not count
+pub fn standing(line: u64, user: &str) -> Option<Standing> {
     let db = DbManager::new();
     let mode = counting(&db, line);
     if mode == Counting::Off {
         return None;
     }
-    let read = counted(&db, mode, agreement, line, user).and_then(|counted| {
+    let read = counted(&db, mode, line, user).and_then(|counted| {
         if !counted {
             return Ok((false, None, (0, 0)));
         }
@@ -143,11 +138,10 @@ pub fn received(line: u64, room_id: &str) {
     if mode == Counting::Off {
         return;
     }
-    let agreement = Agreement::current();
     // only those who are counted: the database keeps no one else
     for user in db.get_call_center_respondant(line, true).ok().flatten().unwrap_or_default() {
         let user = user.to_lowercase();
-        match counted(&db, mode, agreement.as_ref(), line, &user) {
+        match counted(&db, mode, line, &user) {
             Ok(true) => record(&db, line, &user, room_id, false),
             Ok(false) => {}
             Err(err) => warn!("Schedule: a conversation could not be counted: {err}"),
@@ -163,7 +157,7 @@ pub fn answered(line: u64, room_id: &str, user: &str) {
         return;
     }
     let user = user.to_lowercase();
-    match counted(&db, mode, Agreement::current().as_ref(), line, &user) {
+    match counted(&db, mode, line, &user) {
         Ok(true) => record(&db, line, &user, room_id, true),
         Ok(false) => {}
         Err(err) => warn!("Schedule: a conversation could not be counted: {err}"),
@@ -173,19 +167,10 @@ pub fn answered(line: u64, room_id: &str, user: &str) {
 const WHY_FR: &str = "Pourquoi : des personnes nous écrivent quand elles ont besoin d'aide, et la coordination doit savoir qu'on leur répond vraiment. Ces comptes servent à prévoir des gardes tenues par des personnes qui répondent, à aider qui n'y arrive pas, et à retirer l'accès aux conversations aux personnes qui ne participent plus. Ils ne servent à rien d'autre.";
 const WHY_EN: &str = "Why: people write to us when they need help, and the coordinators need to know they really get an answer. The counts are used to schedule people who answer, to help anyone who is struggling, and to withdraw access to conversations from those who no longer take part. They are used for nothing else.";
 
-/// What is told to each respondent when the line offers the counting, or requires it
-fn notice(required: bool) -> String {
-    let (fr, en) = if required {
-        (
-            format!("ℹ️ Suivi des réponses (Loi 25). Pour chaque répondant, la coordination compte les conversations (textos et clavardage) reçues pendant ses gardes et celles auxquelles il répond. Ce suivi s'applique à tous les répondants de la ligne et fait partie de l'entente de confidentialité.\n\n{WHY_FR}\n\nLe comptage commence pour vous le jour où vous signez l'entente à jour : écrivez !entente pour la lire, puis !signer suivi de votre prénom et nom. Écrivez !cedule pour voir vos comptes.\n\nAucun message ni renseignement sur les appelants n'est gardé, seulement ces comptes, pendant {DAYS} jours, visibles par la coordination et par vous."),
-            format!("ℹ️ Answer tracking (Law 25). For each respondent, the coordinators count the conversations (texts and web chat) received while on duty and those they answer. This applies to every respondent of the line and is part of the confidentiality agreement.\n\n{WHY_EN}\n\nCounting starts for you the day you sign the current agreement: write !agreement to read it, then !sign followed by your first and last name. Write !schedule to see your counts.\n\nNo message and nothing about callers is kept, only these counts, for {DAYS} days, seen by the coordinators and by you."),
-        )
-    } else {
-        (
-            format!("ℹ️ Suivi des réponses (Loi 25). La coordination propose de compter, pour chaque répondant, les conversations (textos et clavardage) reçues pendant ses gardes et celles auxquelles il répond.\n\n{WHY_FR}\n\nRien n'est compté pour vous tant que vous ne l'activez pas : écrivez !cedule, ouvrez le lien et touchez « Activer le suivi ».\n\nAucun message ni renseignement sur les appelants n'est gardé, seulement ces comptes, pendant {DAYS} jours, visibles par la coordination et par vous. Vous pouvez arrêter quand vous voulez, ce qui efface vos comptes."),
-            format!("ℹ️ Answer tracking (Law 25). The coordinators propose to count, for each respondent, the conversations (texts and web chat) received while on duty and those they answer.\n\n{WHY_EN}\n\nNothing is counted for you until you turn it on: write !schedule, open the link and tap “Turn tracking on”.\n\nNo message and nothing about callers is kept, only these counts, for {DAYS} days, seen by the coordinators and by you. You can stop whenever you like, which erases your counts."),
-        )
-    };
+/// What is told to each respondent when the line offers the counting
+fn notice() -> String {
+    let fr = format!("ℹ️ Suivi des réponses (Loi 25). La coordination propose de compter, pour chaque répondant, les conversations (textos et clavardage) reçues pendant ses gardes et celles auxquelles il répond.\n\n{WHY_FR}\n\nRien n'est compté pour vous tant que vous ne l'activez pas : écrivez !cedule, ouvrez le lien et touchez « Activer le suivi ».\n\nAucun message ni renseignement sur les appelants n'est gardé, seulement ces comptes, pendant {DAYS} jours, visibles par la coordination et par vous. Vous pouvez arrêter quand vous voulez, ce qui efface vos comptes.");
+    let en = format!("ℹ️ Answer tracking (Law 25). The coordinators propose to count, for each respondent, the conversations (texts and web chat) received while on duty and those they answer.\n\n{WHY_EN}\n\nNothing is counted for you until you turn it on: write !schedule, open the link and tap “Turn tracking on”.\n\nNo message and nothing about callers is kept, only these counts, for {DAYS} days, seen by the coordinators and by you. You can stop whenever you like, which erases your counts.");
     let officer = std::env::var("PRIVACY_OFFICER").ok().filter(|v| !v.trim().is_empty());
     let contact = officer.map(|who| {
         format!("\n\nResponsable de la protection des renseignements personnels / Person in charge of personal information: {}", who.trim())
@@ -194,14 +179,13 @@ fn notice(required: bool) -> String {
 }
 
 /// Tells each respondent of the line, in their personal room, what would be counted and how to switch it on
-/// (or, when `required`, that it is counted and what starts it)
-pub async fn announce(client: Client, line: u64, own_server: String, required: bool) {
+pub async fn announce(client: Client, line: u64, own_server: String) {
     if let Err(err) = service::ensure_members(line, &own_server).await {
         warn!("Schedule: the respondents of line {line} could not be listed: {err}");
     }
     let members = DbManager::new().schedule_members(line).unwrap_or_default();
     let user_room = UserRoom::new(client);
-    let text = notice(required);
+    let text = notice();
     let mut told = 0;
     for user in members {
         if !user_room.is_user_valid(&user).await {
@@ -231,33 +215,22 @@ mod tests {
 
     #[test]
     fn the_notice_says_why_and_that_nothing_is_counted_yet() {
-        let text = notice(false);
+        let text = notice();
         for part in ["Pourquoi :", "Why:", "Rien n'est compté", "Nothing is counted", "Activer le suivi", "Turn tracking on", "!cedule", "!schedule"] {
             assert!(text.contains(part), "missing {part}");
         }
     }
 
     #[test]
-    fn the_notice_of_a_required_counting_says_why_and_what_starts_it() {
-        let text = notice(true);
-        for part in ["Pourquoi :", "Why:", "entente de confidentialité", "confidentiality agreement", "!entente", "!agreement", "!signer", "!sign ", "60 jours", "60 days"] {
-            assert!(text.contains(part), "missing {part}");
-        }
-        // there is nothing to turn on
-        assert!(!text.contains("Activer le suivi") && !text.contains("Turn tracking on"));
-    }
-
-    #[test]
     fn who_is_counted() {
         use Counting::*;
         // not at all when the line does not count, whatever the person did
-        assert!(!is_counted(Off, true, true));
-        // offered: only those who chose it, signed or not
-        assert!(is_counted(Chosen, true, false));
-        assert!(!is_counted(Chosen, false, true));
-        // required: those who signed the agreement, and those who had chosen it already
-        assert!(is_counted(Required, false, true));
-        assert!(is_counted(Required, true, false));
-        assert!(!is_counted(Required, false, false));
+        assert!(!is_counted(Off, true));
+        // offered: only those who chose it
+        assert!(is_counted(Chosen, true));
+        assert!(!is_counted(Chosen, false));
+        // required: everyone, with no step of theirs
+        assert!(is_counted(Required, false));
+        assert!(is_counted(Required, true));
     }
 }

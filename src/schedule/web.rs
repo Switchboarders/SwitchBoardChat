@@ -299,7 +299,7 @@ async fn state(
     body["admin"] = json!(access.is_admin);
     body["settings"] = json!(access.settings);
     // null when the line does not count answers
-    body["tracking"] = json!(tracking::standing(line, &session.target, Agreement::current().as_ref()));
+    body["tracking"] = json!(tracking::standing(line, &session.target));
     // an administrator looking at someone else's hours also sees how long it is since the last ones
     if access.is_admin && session.actor != session.target {
         let now = Utc::now();
@@ -497,19 +497,14 @@ async fn change_settings(
     if !settings.is_valid() {
         return fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid_settings");
     }
-    // the requirement rests on the confidentiality agreement saying so: without one there is nothing to rest on
-    if settings.tracking_required && !was.tracking_required && Agreement::current().is_none() {
-        return fail(StatusCode::UNPROCESSABLE_ENTITY, "agreement_needed");
-    }
     if let Err(err) = db.set_schedule_settings(body.line, &settings) {
         return internal(err);
     }
     info!("Schedule: {} changed the settings of line {}", session.actor, body.line);
-    if settings.tracking_required && !was.tracking_required {
-        // in the background: one message per respondent
-        tokio::spawn(tracking::announce(app.client.clone(), body.line, own_server_name(&app.client), true));
-    } else if settings.tracking && !was.tracking {
-        tokio::spawn(tracking::announce(app.client.clone(), body.line, own_server_name(&app.client), false));
+    // Offered: the bot explains it to each respondent, in the background. Required: the organisation has told them,
+    // and the bot says nothing (they see their own counts on their page).
+    if settings.tracking && !settings.tracking_required && !was.tracking {
+        tokio::spawn(tracking::announce(app.client.clone(), body.line, own_server_name(&app.client)));
     }
     let erased = if was.tracking && !settings.tracking {
         db.stop_tracking_line(body.line)
@@ -555,7 +550,7 @@ async fn change_tracking(
     }
     let db = DbManager::new();
     match db.get_schedule_settings(body.line) {
-        // not a choice on this line: it covers everyone who signed the agreement
+        // not a choice on this line: it covers every respondent
         Ok(settings) if settings.tracking_required => return fail(StatusCode::CONFLICT, "tracking_required"),
         Ok(settings) if settings.tracking || !body.active => {}
         Ok(_) => return fail(StatusCode::FORBIDDEN, "not_allowed"),
@@ -686,7 +681,7 @@ async fn team(
                 let verification = verification::standing(&app.client, &user).await;
                 let agreement = in_force.as_ref().and_then(|a| agreement::standing(a, &user));
                 let activity = service::activity_of(&events, &user, &access.own_server, now, tz);
-                let tracking = tracking::standing(query.line, &user, in_force.as_ref());
+                let tracking = tracking::standing(query.line, &user);
                 respondents.push(json!({ "user": user, "verification": verification, "agreement": agreement, "activity": activity, "tracking": tracking }));
             }
         }

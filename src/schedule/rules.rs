@@ -340,4 +340,16 @@ mod tests {
         let running = Interval::new(now - Duration::hours(1), now + Duration::hours(1));
         assert_eq!(of(&[running]), Activity { last: None, next: day("2026-06-15"), idle: false });
     }
+
+    #[test]
+    fn settings_stored_before_the_requirement_existed_still_read() {
+        // a row written by an earlier version has no `tracking_required`
+        let old: Settings = serde_json::from_str(r#"{"mode":"free","blocks":[],"tracking":true}"#).unwrap();
+        assert!(old.tracking && !old.tracking_required && old.is_valid());
+        // and the row that makes a line count everyone, as an operator would write it by hand
+        let line = r#"{"mode":"free","blocks":[{"label":"","start":"09:00","end":"12:00","days":[]},{"label":"","start":"12:00","end":"17:00","days":[]},{"label":"","start":"17:00","end":"22:00","days":[]}],"tracking":true,"tracking_required":true}"#;
+        let required: Settings = serde_json::from_str(line).unwrap();
+        assert!(required.tracking && required.tracking_required && required.is_valid());
+        assert_eq!(required, Settings { tracking: true, tracking_required: true, ..Settings::default() });
+    }
 }
