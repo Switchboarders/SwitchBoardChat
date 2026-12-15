@@ -20,7 +20,7 @@ use matrix_sdk::ruma::UserId;
 use sha2::{Digest, Sha256};
 use tracing::{error, info, warn};
 
-const DEFAULT_VERSION: &str = "2026-12-15";
+const DEFAULT_VERSION: &str = "2026-12-15b";
 const BUILTIN_FR: &str = include_str!("agreement/entente.fr.md");
 const BUILTIN_EN: &str = include_str!("agreement/entente.en.md");
 

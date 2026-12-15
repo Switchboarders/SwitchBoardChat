@@ -208,29 +208,26 @@ def answer_tracking(R, alice, room, anna, admin_room, bob, bob_room):
     boss.call("/cedule/api/settings", {**on, "tracking": False})
     R.check("once the administrator stops offering it, there is no trace on the page", mine.state()["tracking"] is None)
 
-    # Required: not a choice. It covers those who signed the agreement (which says so), from the day they sign.
+    # Required: not a choice. It covers every respondent at once: nothing to switch on, nothing to sign, no message.
     settings_url = "/cedule/api/settings"
     R.check("it cannot be required without being offered",
             boss.call(settings_url, {**on, "tracking": False, "tracking_required": True})[1].get("error") == "invalid_settings")
     mark = alice.mark()
     required = {**on, "tracking": True, "tracking_required": True}
     R.check("the administrator makes it required", boss.call(settings_url, required)[0] == 200)
-    told = alice.wait_message("Suivi des réponses", mark, 90, room=room)
-    text = told["body"] if told else ""
-    R.check("each respondent is told that it is part of the agreement, why, and what starts it",
-            all(part in text for part in ("entente de confidentialité", "Pourquoi :", "!signer", "!agreement", "Why:"))
-            and "Activer le suivi" not in text and "Turn tracking on" not in text, text[:300])
-    covered = {"active": True, "required": True, "since": day(0), "received": 0, "answered": 0, "level": None}
-    waiting = {"active": False, "required": True, "since": None, "received": 0, "answered": 0, "level": None}
+    R.check("the bot writes to nobody about it",
+            alice.wait_message("Suivi des réponses", mark, 20, room=room) is None
+            and not [e for e in alice.events[mark:] if e["event"] == "message" and "Suivi des réponses" in e.get("body", "")])
+    counted = {"active": True, "required": True, "since": day(0), "received": 0, "answered": 0, "level": None}
     team = {r["user"]: r for r in boss.call("/cedule/api/team?line=2")[1]["respondents"]}
-    R.check("Alice has signed the agreement: she is counted without having chosen", mine.state()["tracking"] == covered, str(mine.state()["tracking"]))
-    R.check("Bob has not: his counting waits for his signature",
-            team[BOB]["agreement"]["status"] == "unsigned" and team[BOB]["tracking"] == waiting, str(team[BOB]))
+    R.check("Alice is counted without having chosen anything", mine.state()["tracking"] == counted, str(mine.state()["tracking"]))
+    R.check("and so is Bob, who has not signed the agreement",
+            team[BOB]["agreement"]["status"] == "unsigned" and team[BOB]["tracking"] == counted, str(team[BOB]))
     stopped = mine.call("/cedule/api/tracking", {"line": 2, "active": False})
     R.check("nobody can stop it from the page", stopped[0] == 409 and stopped[1].get("error") == "tracking_required"
             and mine.state()["tracking"]["active"], str(stopped))
 
-    duty(BOB, True)  # on duty but not signed: this is the case that matters
+    duty(BOB, True)  # on duty with no signature and no choice: counted all the same
     visitor = Visitor().start()
     visitor.open_stream()
     mark = alice.mark()
@@ -241,21 +238,11 @@ def answer_tracking(R, alice, room, anna, admin_room, bob, bob_room):
     alice.send(chat_room, "Bonjour, je suis là aussi")
     seen = counts((1, 1))
     R.check("and her answer", (seen["received"], seen["answered"]) == (1, 1), str(seen))
-    R.check("while the bridge keeps nothing for Bob, who has not signed", stored_chats(BOB) == 0 and stored_chats(ALICE) == 1,
-            f"{stored_chats(BOB)} {stored_chats(ALICE)}")
-    visitor.end()
-
-    ask(bob, bob_room, "!signer Bob Test", needle="Référence")
-    team = {r["user"]: r for r in boss.call("/cedule/api/team?line=2")[1]["respondents"]}
-    R.check("the day Bob signs, he is counted", team[BOB]["agreement"]["status"] == "signed"
-            and team[BOB]["tracking"] == {**covered, "since": day(0)}, str(team[BOB]))
-    visitor = Visitor().start()
-    visitor.open_stream()
-    visitor.say("Allo, troisième appel")
-    deadline = time.time() + 60
+    deadline = time.time() + 30
     while time.time() < deadline and stored_chats(BOB) != 1:
         time.sleep(3)
-    R.check("and from then on a new chat is counted for him too", stored_chats(BOB) == 1, str(stored_chats(BOB)))
+    R.check("the same chat is counted for Bob, who did not answer it", stored_chats(BOB) == 1 and stored_chats(ALICE) == 1,
+            f"{stored_chats(BOB)} {stored_chats(ALICE)}")
     visitor.end()
 
     duty(BOB, False)
