@@ -140,6 +140,10 @@ pub struct Settings {
     /// Respondents are offered to have their answers counted (tracking.rs)
     #[serde(default)]
     pub tracking: bool,
+    /// The counting is not a choice: it covers every respondent who signed the confidentiality agreement that says
+    /// so. Only together with `tracking`.
+    #[serde(default)]
+    pub tracking_required: bool,
 }
 
 impl Default for Settings {
@@ -148,6 +152,7 @@ impl Default for Settings {
             mode: Mode::Free,
             blocks: vec![Block::new("09:00", "12:00"), Block::new("12:00", "17:00"), Block::new("17:00", "22:00")],
             tracking: false,
+            tracking_required: false,
         }
     }
 }
@@ -158,6 +163,7 @@ const MAX_LABEL: usize = 40;
 impl Settings {
     pub fn is_valid(&self) -> bool {
         self.blocks.len() <= MAX_BLOCKS
+            && (self.tracking || !self.tracking_required)
             && !(self.mode == Mode::Blocks && self.blocks.is_empty())
             && self.blocks.iter().all(|b| {
                 b.label.chars().count() <= MAX_LABEL
@@ -307,7 +313,7 @@ mod tests {
     #[test]
     fn wrong_settings_are_refused() {
         let block = |start: &str, days: Vec<u8>| Block { label: String::new(), start: start.into(), end: "10:00".into(), days };
-        let settings = |mode, blocks| Settings { mode, blocks, tracking: false };
+        let settings = |mode, blocks| Settings { mode, blocks, tracking: false, tracking_required: false };
         assert!(!settings(Mode::Blocks, vec![]).is_valid());
         assert!(settings(Mode::Free, vec![]).is_valid());
         assert!(!settings(Mode::Free, vec![block("9h", vec![])]).is_valid());

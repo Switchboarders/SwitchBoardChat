@@ -141,7 +141,21 @@ Counting who answers is profiling in the sense of section 8.1 (it analyses a per
 - not switching it on has no effect in the software. Whether your organisation may ask for it as a condition of
   volunteering is a question for your person in charge of personal information, not for the software.
 
-Do the privacy impact assessment (section 3.3) before offering it.
+**Required counting** (an administrator ticks *Required* in the line's settings). The person no longer chooses, so the
+information has to come first and be provable:
+
+- the confidentiality agreement has a clause (5, *Counting my answers*) that gives the purpose, what is kept, for how
+  long (the number of days comes from the code), who sees it and whom to ask; every respondent signs the new text
+  (the signature is the proof that they were told, see [confidentiality-agreement.md](confidentiality-agreement.md));
+- counting starts **the day the person signs** the agreement in force, never before; until then the page says it is
+  waiting. If the text changes again, counting pauses until they sign again;
+- the bot also writes to each respondent when the box is ticked, and the person who runs the service should tell
+  them beforehand;
+- nobody can stop it from the page. Unticking *Required* erases the counts of everyone who had not chosen it;
+- it cannot be ticked on a server where the agreement is not configured (`PRIVACY_OFFICER`).
+
+Do the privacy impact assessment (section 3.3) before offering or requiring it, and have the person in charge of
+personal information and a lawyer read clause 5.
 
 ## 6. Incident procedure (outline)
 

@@ -20,7 +20,7 @@ use matrix_sdk::ruma::UserId;
 use sha2::{Digest, Sha256};
 use tracing::{error, info, warn};
 
-const DEFAULT_VERSION: &str = "2026-10-13";
+const DEFAULT_VERSION: &str = "2026-12-15";
 const BUILTIN_FR: &str = include_str!("agreement/entente.fr.md");
 const BUILTIN_EN: &str = include_str!("agreement/entente.en.md");
 
@@ -35,8 +35,10 @@ pub struct Agreement {
 
 impl Agreement {
     fn build(version: &str, fr: &str, en: &str, officer: &str) -> Agreement {
-        let fr = fr.trim().replace("{RESPONSABLE}", officer);
-        let en = en.trim().replace("{RESPONSABLE}", officer);
+        // {JOURS}: how long the answer counts are kept, said by the code that keeps them
+        let days = crate::schedule::tracking::DAYS.to_string();
+        let fr = fr.trim().replace("{RESPONSABLE}", officer).replace("{JOURS}", &days);
+        let en = en.trim().replace("{RESPONSABLE}", officer).replace("{JOURS}", &days);
         let sha256 = format!("{:x}", Sha256::digest(format!("{fr}\n\n{en}").as_bytes()));
         Agreement { version: version.to_string(), fr, en, sha256 }
     }
@@ -319,11 +321,29 @@ mod tests {
         let a = Agreement::build("v1", BUILTIN_FR, BUILTIN_EN, "Marie Tremblay, vie.privee@example.org");
         assert!(a.fr.contains("Marie Tremblay, vie.privee@example.org") && !a.fr.contains("{RESPONSABLE}"));
         assert!(!a.en.contains("{RESPONSABLE}"));
+        // nothing is left to fill in
+        assert!(!a.fr.contains('{') && !a.en.contains('{'));
         assert_eq!(a.sha256.len(), 64);
         // Same text, same fingerprint; any change (even the officer) gives a new one, so people sign again
         assert_eq!(a.sha256, Agreement::build("v2", BUILTIN_FR, BUILTIN_EN, "Marie Tremblay, vie.privee@example.org").sha256);
         assert_ne!(a.sha256, Agreement::build("v1", BUILTIN_FR, BUILTIN_EN, "Autre Personne, x@example.org").sha256);
         assert_ne!(a.sha256, Agreement::build("v1", &BUILTIN_FR.replace("3 ans", "5 ans"), BUILTIN_EN, "Marie Tremblay, vie.privee@example.org").sha256);
+    }
+
+    #[test]
+    fn the_agreement_says_the_answers_are_counted_and_for_how_long() {
+        let a = Agreement::build("v1", BUILTIN_FR, BUILTIN_EN, "x@example.org");
+        let days = crate::schedule::tracking::DAYS;
+        assert!(a.fr.contains("Le suivi de mes réponses") && a.fr.contains(&format!("gardés {days} jours")));
+        assert!(a.en.contains("Counting my answers") && a.en.contains(&format!("kept {days} days")));
+        // what the clause promises is what the code does (see tracking.rs)
+        for text in [&a.fr, &a.en] {
+            assert!(text.contains("!cedule") || text.contains("!schedule"));
+        }
+        assert!(a.fr.contains("ne servent à rien d'autre") || a.fr.contains("Ils ne servent à rien d'autre"));
+        assert!(a.en.contains("used for nothing else"));
+        // and the numbering still runs to the signature
+        assert!(a.fr.contains("\n7. Signature") && a.en.contains("\n7. Signature"));
     }
 
     #[test]

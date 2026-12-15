@@ -9,10 +9,10 @@ use crate::crypto;
 use crate::schedule::calendar::Connection;
 use crate::schedule::rules::Settings;
 
-const TABLES: [&str; 12] = [
+const TABLES: [&str; 13] = [
     "schedule_calendar", "schedule_settings", "schedule_blocked", "schedule_link", "schedule_event", "schedule_feed",
     "schedule_import", "schedule_admin", "schedule_member", "schedule_member_seeded", "schedule_tracking",
-    "schedule_answer",
+    "schedule_answer", "schedule_required",
 ];
 
 impl DbManager {
@@ -70,6 +70,12 @@ impl DbManager {
                  id_call_center integer primary key
              );
              create table if not exists schedule_tracking (
+                 id_call_center integer not null,
+                 respondant_username text not null,
+                 since text not null,
+                 unique(id_call_center, respondant_username)
+             );
+             create table if not exists schedule_required (
                  id_call_center integer not null,
                  respondant_username text not null,
                  since text not null,
@@ -212,6 +218,7 @@ impl DbManager {
     }
 
     /// The person switches the counting of their answers on (`since` that day), or off, which erases what was counted
+    /// (also what was counted because the line requires it: this is also how a person who leaves is forgotten)
     pub fn set_tracking(&self, line: u64, user: &str, since: Option<&str>) -> Result<()> {
         let conn = self.open()?;
         if let Some(since) = since {
@@ -220,17 +227,51 @@ impl DbManager {
                 params![line, user, since],
             )?;
         } else {
-            for table in ["schedule_tracking", "schedule_answer"] {
+            for table in ["schedule_tracking", "schedule_required", "schedule_answer"] {
                 conn.execute(&format!("DELETE FROM {table} WHERE id_call_center = ?1 AND respondant_username = ?2"), params![line, user])?;
             }
         }
         Ok(())
     }
 
+    /// The line requires the counting and this person is covered (they signed the agreement that says so): from that
+    /// day. Kept apart from the person's own choice, so that it can be taken back without touching the choice.
+    pub fn set_required_tracking(&self, line: u64, user: &str, since: &str) -> Result<()> {
+        self.open()?.execute(
+            "INSERT OR IGNORE INTO schedule_required (id_call_center, respondant_username, since) VALUES (?1, ?2, ?3)",
+            params![line, user, since],
+        )?;
+        Ok(())
+    }
+
+    /// The day the counting began for this person because the line requires it
+    pub fn required_since(&self, line: u64, user: &str) -> Result<Option<String>> {
+        self.open()?
+            .query_row(
+                "SELECT since FROM schedule_required WHERE id_call_center = ?1 AND respondant_username = ?2",
+                params![line, user],
+                |row| row.get(0),
+            )
+            .optional()
+    }
+
+    /// The line stops requiring the counting: what was counted for people who never chose it is erased
+    pub fn stop_required_tracking(&self, line: u64) -> Result<()> {
+        let conn = self.open()?;
+        conn.execute(
+            "DELETE FROM schedule_answer WHERE id_call_center = ?1 AND NOT EXISTS(
+                 SELECT 1 FROM schedule_tracking t WHERE t.id_call_center = schedule_answer.id_call_center
+                 AND t.respondant_username = schedule_answer.respondant_username)",
+            params![line],
+        )?;
+        conn.execute("DELETE FROM schedule_required WHERE id_call_center = ?1", params![line])?;
+        Ok(())
+    }
+
     /// The line stops counting: nothing counted or switched on is kept
     pub fn stop_tracking_line(&self, line: u64) -> Result<()> {
         let conn = self.open()?;
-        for table in ["schedule_tracking", "schedule_answer"] {
+        for table in ["schedule_tracking", "schedule_required", "schedule_answer"] {
             conn.execute(&format!("DELETE FROM {table} WHERE id_call_center = ?1"), params![line])?;
         }
         Ok(())
@@ -247,12 +288,14 @@ impl DbManager {
             .optional()
     }
 
-    /// One conversation of a person who switched the counting on (nothing for anyone else). Once answered, it stays so.
+    /// One conversation of a person who is counted: who switched it on, or whom the line requires (nothing for anyone
+    /// else). Once answered, it stays so.
     pub fn record_chat(&self, line: u64, user: &str, chat: &str, day: &str, answered: bool) -> Result<()> {
         self.open()?.execute(
             "INSERT INTO schedule_answer (id_call_center, respondant_username, chat, day, answered)
              SELECT ?1, ?2, ?3, ?4, ?5
              WHERE EXISTS(SELECT 1 FROM schedule_tracking WHERE id_call_center = ?1 AND respondant_username = ?2)
+                OR EXISTS(SELECT 1 FROM schedule_required WHERE id_call_center = ?1 AND respondant_username = ?2)
              ON CONFLICT(id_call_center, respondant_username, chat) DO UPDATE SET answered = max(answered, excluded.answered)",
             params![line, user, chat, day, answered],
         )?;
@@ -580,5 +623,34 @@ mod tests {
         db.stop_tracking_line(2).unwrap();
         assert_eq!(db.tracked_since(2, "@ann:x").unwrap(), None);
         assert_eq!(counts("@ann:x"), (0, 0));
+    }
+
+    #[test]
+    fn a_required_line_counts_those_it_covers_and_forgets_them_when_it_stops() {
+        let (db, _path) = temp_db("schedule-required");
+        let counts = |user: &str| db.chat_counts(2, user, "2026-01-01").unwrap();
+        // Ann chose it, Bob is covered by the requirement, Cy is neither
+        db.set_tracking(2, "@ann:x", Some("2026-02-28")).unwrap();
+        db.set_required_tracking(2, "@bob:x", "2026-03-01").unwrap();
+        db.set_required_tracking(2, "@bob:x", "2026-03-09").unwrap();
+        assert_eq!(db.required_since(2, "@bob:x").unwrap().as_deref(), Some("2026-03-01"));
+        for user in ["@ann:x", "@bob:x", "@cy:x"] {
+            db.record_chat(2, user, "one", "2026-03-02", true).unwrap();
+        }
+        assert_eq!((counts("@ann:x"), counts("@bob:x"), counts("@cy:x")), ((1, 1), (1, 1), (0, 0)));
+        // the requirement ends: what was counted only because of it goes, and what a person chose stays
+        db.stop_required_tracking(2).unwrap();
+        assert_eq!((counts("@ann:x"), counts("@bob:x")), ((1, 1), (0, 0)));
+        assert_eq!(db.required_since(2, "@bob:x").unwrap(), None);
+        assert_eq!(db.tracked_since(2, "@ann:x").unwrap().as_deref(), Some("2026-02-28"));
+        // a person who leaves is forgotten whichever way they were counted
+        db.set_required_tracking(2, "@bob:x", "2026-03-01").unwrap();
+        db.record_chat(2, "@bob:x", "two", "2026-03-03", false).unwrap();
+        db.set_tracking(2, "@bob:x", None).unwrap();
+        assert_eq!((db.required_since(2, "@bob:x").unwrap(), counts("@bob:x")), (None, (0, 0)));
+        // and the whole line is cleared at once
+        db.set_required_tracking(2, "@bob:x", "2026-03-01").unwrap();
+        db.stop_tracking_line(2).unwrap();
+        assert_eq!(db.required_since(2, "@bob:x").unwrap(), None);
     }
 }

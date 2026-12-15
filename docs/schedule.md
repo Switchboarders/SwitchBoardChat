@@ -60,7 +60,9 @@ On the page:
 - **Answer tracking** (off by default): *Settings* → *Offer respondents to have their answers counted*. The bot
   tells each respondent, and counting starts only for those who switch it on themselves on their page (Law 25,
   s. 8.1; an administrator cannot). The page then shows, over 60 days, how many of the conversations received
-  while on duty they wrote in. See [law25.md](law25.md) for what is kept.
+  while on duty they wrote in. An administrator can also tick **Required**: it then covers every respondent who has
+  signed the confidentiality agreement (clause 5, which says so), from the day they sign, and nobody can stop it.
+  See [law25.md](law25.md) for what is kept.
 - **Settings** (bottom of the page): free hours or fixed blocks, removing a respondent, and, for the built-in
   calendar, **Import from another calendar**.
 

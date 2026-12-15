@@ -29,8 +29,19 @@ Retention stated in the agreement: during volunteering and 3 years after; delete
 | Variable | Purpose |
 |---|---|
 | `PRIVACY_OFFICER` | **Required** to turn the agreement on: how to reach the person in charge of the protection of personal information, e.g. `vie.privee@example.org` (a generic address keeps the person anonymous; the text already says who it is for). It is written into the text. |
-| `AGREEMENT_VERSION` | Label shown to volunteers (default `2026-10-13`). Change it when you change the text. |
-| `AGREEMENT_FR_FILE`, `AGREEMENT_EN_FILE` | Paths (inside the container) to your own text, replacing the built-in one (`src/agreement/entente.*.md`). Use `{RESPONSABLE}` where the privacy officer goes. |
+| `AGREEMENT_VERSION` | Label shown to volunteers (default `2026-12-15`). Change it when you change the text. |
+| `AGREEMENT_FR_FILE`, `AGREEMENT_EN_FILE` | Paths (inside the container) to your own text, replacing the built-in one (`src/agreement/entente.*.md`). Use `{RESPONSABLE}` where the privacy officer goes, and `{JOURS}` for the number of days the answer counts are kept. |
+
+## Clause 5: counting the answers
+
+Since 2026-12-15 the built-in text has a clause 5, *Counting my answers* (the schedule page's answer tracking, see
+[law25.md](law25.md)). It states the purpose, what is kept (the day and whether the volunteer wrote in a conversation:
+no message, nothing about the caller), for how long, who sees it and whom to ask. It is what makes the tracking
+**required** possible: a line can then count every volunteer who has signed this text, from the day they sign.
+
+Changing the text changes the fingerprint, so **every volunteer is asked to sign again** (the daily reminder
+resumes). If you use your own text files, add an equivalent clause before ticking *Required*, and if you do not use
+answer tracking, remove clause 5 from your text.
 
 ## SwitchBoard
 
