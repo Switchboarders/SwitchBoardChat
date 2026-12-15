@@ -11,12 +11,12 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from lib import BRIDGE, PASSWORD, SERVER, WORK, Sim, Visitor, bridge_logs, compose
+from lib import BRIDGE, PASSWORD, SERVER, WORK, Sim, Visitor, bridge_logs, compose, in_synapse_image
 
 TZ = ZoneInfo("America/Toronto")
 CALDAV = "http://127.0.0.1:15232"  # as seen from this machine
 CALENDAR = "/planner/sbchat/"
-ALICE, CAROL = f"@alice:{SERVER}", f"@carol:{SERVER}"
+ALICE, BOB, CAROL = f"@alice:{SERVER}", f"@bob:{SERVER}", f"@carol:{SERVER}"
 LINK = re.compile(r"/cedule#([a-z0-9]+)")
 
 
@@ -130,7 +130,22 @@ def switchboard(command, **extra):
     return answer["querystatus"] == "Success", answer["message"]
 
 
-def answer_tracking(R, alice, room, anna, admin_room):
+def stored_chats(user):
+    """How many conversations the bridge keeps for this person, read straight from its database"""
+    script = ("import sqlite3\nc = sqlite3.connect('file:/w/db/users.db?mode=ro', uri=True)\n"
+              "print('COUNT=%d' % c.execute('select count(*) from schedule_answer where respondant_username = ?', (" + repr(user) + ",)).fetchone()[0])\n")
+    found = re.search(r"COUNT=(\d+)", in_synapse_image(script, [(WORK / "bridge", "/w")], interpreter="python"))
+    return int(found.group(1)) if found else -1
+
+
+def duty(user, on):
+    """Puts a respondent of the test call center on or off duty (the earlier steps left only Alice and Carol on)"""
+    script = ("import sqlite3\nc = sqlite3.connect('/w/db/users.db')\n"
+              "c.execute('UPDATE respondant SET is_active = ? WHERE respondant_username = ?', (%d, %r))\nc.commit()\n" % (on, user))
+    in_synapse_image(script, [(WORK / "bridge", "/w")], interpreter="python")
+
+
+def answer_tracking(R, alice, room, anna, admin_room, bob, bob_room):
     """Law 25 s. 8.1: the administrator offers the counting, each respondent switches it on for themselves"""
     mine = page_of(ask(alice, room, "!cedule"))
     boss = page_of(ask(anna, admin_room, "!cedule @alice"))
@@ -143,7 +158,7 @@ def answer_tracking(R, alice, room, anna, admin_room):
     told = alice.wait_message("Suivi des réponses", mark, 90, room=room)
     R.check("each respondent is told what would be counted and how to turn it on",
             told is not None and "Activer le suivi" in told["body"] and "Turn tracking on" in told["body"], str(told))
-    nothing = {"active": False, "since": None, "received": 0, "answered": 0, "level": None}
+    nothing = {"active": False, "required": False, "since": None, "received": 0, "answered": 0, "level": None}
     R.check("the notice says why the counts are wanted", told is not None and "Pourquoi :" in told["body"] and "Why:" in told["body"])
     R.check("and nothing is counted yet", mine.state()["tracking"] == nothing, str(mine.state()["tracking"]))
     R.check("the administrator cannot turn it on for her",
@@ -170,7 +185,7 @@ def answer_tracking(R, alice, room, anna, admin_room):
     alice.send(chat_room, "Bonjour, je suis là")
     seen = counts((1, 1))
     R.check("her reply counts it as answered, since today, and colours her as answering",
-            seen == {"active": True, "since": day(0), "received": 1, "answered": 1, "level": "active"}, str(seen))
+            seen == {"active": True, "required": False, "since": day(0), "received": 1, "answered": 1, "level": "active"}, str(seen))
     # a text reaches the rooms by another road: the same counting, through the webhook voip.ms calls
     mark = alice.mark()
     query = urllib.parse.urlencode({"sbchatapikey": hashlib.sha256(b"e2e-token").hexdigest(), "to": "5145550100",
@@ -192,6 +207,63 @@ def answer_tracking(R, alice, room, anna, admin_room):
     R.check("turning it off erases her counts", mine.state()["tracking"] == nothing, str(mine.state()["tracking"]))
     boss.call("/cedule/api/settings", {**on, "tracking": False})
     R.check("once the administrator stops offering it, there is no trace on the page", mine.state()["tracking"] is None)
+
+    # Required: not a choice. It covers those who signed the agreement (which says so), from the day they sign.
+    settings_url = "/cedule/api/settings"
+    R.check("it cannot be required without being offered",
+            boss.call(settings_url, {**on, "tracking": False, "tracking_required": True})[1].get("error") == "invalid_settings")
+    mark = alice.mark()
+    required = {**on, "tracking": True, "tracking_required": True}
+    R.check("the administrator makes it required", boss.call(settings_url, required)[0] == 200)
+    told = alice.wait_message("Suivi des réponses", mark, 90, room=room)
+    text = told["body"] if told else ""
+    R.check("each respondent is told that it is part of the agreement, why, and what starts it",
+            all(part in text for part in ("entente de confidentialité", "Pourquoi :", "!signer", "!agreement", "Why:"))
+            and "Activer le suivi" not in text and "Turn tracking on" not in text, text[:300])
+    covered = {"active": True, "required": True, "since": day(0), "received": 0, "answered": 0, "level": None}
+    waiting = {"active": False, "required": True, "since": None, "received": 0, "answered": 0, "level": None}
+    team = {r["user"]: r for r in boss.call("/cedule/api/team?line=2")[1]["respondents"]}
+    R.check("Alice has signed the agreement: she is counted without having chosen", mine.state()["tracking"] == covered, str(mine.state()["tracking"]))
+    R.check("Bob has not: his counting waits for his signature",
+            team[BOB]["agreement"]["status"] == "unsigned" and team[BOB]["tracking"] == waiting, str(team[BOB]))
+    stopped = mine.call("/cedule/api/tracking", {"line": 2, "active": False})
+    R.check("nobody can stop it from the page", stopped[0] == 409 and stopped[1].get("error") == "tracking_required"
+            and mine.state()["tracking"]["active"], str(stopped))
+
+    duty(BOB, True)  # on duty but not signed: this is the case that matters
+    visitor = Visitor().start()
+    visitor.open_stream()
+    mark = alice.mark()
+    visitor.say("Allo, deuxième appel")
+    chat_room = alice.wait_room(mark, 90)
+    seen = counts((1, 0))
+    R.check("a chat is counted for her", (seen["received"], seen["answered"]) == (1, 0), str(seen))
+    alice.send(chat_room, "Bonjour, je suis là aussi")
+    seen = counts((1, 1))
+    R.check("and her answer", (seen["received"], seen["answered"]) == (1, 1), str(seen))
+    R.check("while the bridge keeps nothing for Bob, who has not signed", stored_chats(BOB) == 0 and stored_chats(ALICE) == 1,
+            f"{stored_chats(BOB)} {stored_chats(ALICE)}")
+    visitor.end()
+
+    ask(bob, bob_room, "!signer Bob Test", needle="Référence")
+    team = {r["user"]: r for r in boss.call("/cedule/api/team?line=2")[1]["respondents"]}
+    R.check("the day Bob signs, he is counted", team[BOB]["agreement"]["status"] == "signed"
+            and team[BOB]["tracking"] == {**covered, "since": day(0)}, str(team[BOB]))
+    visitor = Visitor().start()
+    visitor.open_stream()
+    visitor.say("Allo, troisième appel")
+    deadline = time.time() + 60
+    while time.time() < deadline and stored_chats(BOB) != 1:
+        time.sleep(3)
+    R.check("and from then on a new chat is counted for him too", stored_chats(BOB) == 1, str(stored_chats(BOB)))
+    visitor.end()
+
+    duty(BOB, False)
+    boss.call(settings_url, {**required, "tracking_required": False})
+    R.check("when it stops being required, what only the requirement counted is erased",
+            stored_chats(ALICE) == 0 and stored_chats(BOB) == 0 and mine.state()["tracking"] == nothing, f"{stored_chats(ALICE)} {stored_chats(BOB)} {mine.state()['tracking']}")
+    boss.call(settings_url, {**on, "tracking": False})
+    R.check("and with the offer withdrawn too there is no trace", mine.state()["tracking"] is None)
 
 
 def other_calendar():
@@ -508,7 +580,7 @@ def run(R, state):
     R.check("the earlier link stopped working", old.call("/cedule/api/state")[0] == 401)
     visitor.end()
 
-    answer_tracking(R, alice, room, anna, admin_room)
+    answer_tracking(R, alice, room, anna, admin_room, bob, bob_room)
 
     status, ics, headers = http("GET", feed)
     text = ics.decode().replace("\r\n ", "")

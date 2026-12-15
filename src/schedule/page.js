@@ -92,10 +92,15 @@ const TEXT = {
         .filter(Boolean).join(', '),
     trackingTitle: 'Suivi des réponses',
     trackingLabel: 'Proposer aux répondants de compter leurs réponses',
-    trackingHint: 'À l’enregistrement, le robot explique le suivi à chacun. Rien n’est compté pour une personne tant qu’elle ne l’a pas activé elle-même (Loi 25). Décocher efface tous les comptes.',
+    trackingHint: 'À l’enregistrement, le robot explique le suivi à chacun. Sauf si vous le rendez obligatoire, rien n’est compté pour une personne tant qu’elle ne l’a pas activé elle-même (Loi 25). Décocher efface tous les comptes.',
+    trackingRequiredLabel: 'Obligatoire : compter les réponses de tous les répondants qui ont signé l’entente à jour',
+    trackingRequiredHint: 'L’entente de confidentialité mentionne ce suivi : les répondants doivent la signer de nouveau, et le comptage commence pour chacun le jour de sa signature. Personne ne peut l’arrêter. Prévenez-les avant : à l’enregistrement, le robot leur écrit. Décocher efface les comptes de ceux qui ne l’avaient pas choisi.',
     trackingWhy: 'Pourquoi : des personnes nous écrivent quand elles ont besoin d’aide, et la coordination doit savoir qu’on leur répond vraiment. Ces comptes servent à prévoir des gardes tenues par des personnes qui répondent, à aider qui n’y arrive pas, et à retirer l’accès aux conversations aux personnes qui ne participent plus. Ils ne servent à rien d’autre.',
     tracking: {
       off: 'Suivi des réponses non activé',
+      required: 'Suivi obligatoire, prévu par l’entente de confidentialité.',
+      waiting: 'Le suivi commencera le jour où vous signerez l’entente à jour.',
+      waitingTheirs: 'Suivi en attente de la signature de l’entente',
       offer: 'La coordination propose de compter les conversations reçues pendant vos gardes et celles auxquelles vous répondez. Rien n’est compté sans votre accord. Aucun message n’est gardé, seulement les comptes, pendant 60 jours. Vous pouvez arrêter quand vous voulez.',
       mine: (answered, received) => received
         ? `Vous avez répondu à ${answered} conversation${answered > 1 ? 's' : ''} sur ${received}`
@@ -106,7 +111,7 @@ const TEXT = {
       },
       since: (day) => (day ? `depuis le ${day}` : '60 jours'),
       levels: { active: 'Répond souvent', some: 'Répond parfois', never: 'Jamais répondu', unknown: 'Inconnu' },
-      legend: 'Vert : au moins une conversation sur quatre. Jaune : moins. Rouge : aucune, sur au moins trois. Gris : suivi non activé, ou trop peu pour juger.',
+      legend: 'Vert : au moins une conversation sur quatre. Jaune : moins. Rouge : aucune, sur au moins trois. Gris : pas de suivi (non activé ou entente non signée), ou trop peu pour juger.',
       whyTitle: 'Pourquoi ces comptes ?',
       chip: (label, n) => `${label} : ${n}`,
       start: 'Activer le suivi',
@@ -164,6 +169,8 @@ const TEXT = {
       not_weekly: 'Cette série se change une date à la fois.',
       partly_done: 'Les nouvelles heures sont enregistrées, mais les anciennes sont restées. Retirez-les.',
       invalid_settings: 'Vérifiez les plages : chacune a un début et une fin, et il en faut au moins une pour les plages fixes.',
+      tracking_required: 'Le suivi est obligatoire sur cette ligne : il ne peut pas être arrêté.',
+      agreement_needed: 'Il faut d’abord configurer l’entente de confidentialité.',
       too_many_requests: 'Trop d’essais. Attendez quelques minutes.',
       unknown_person: 'Aucun compte à ce nom. Écrivez-le comme dans Element : @nom.',
       not_admitted: 'Admettez d’abord cette personne comme répondant.',
@@ -267,10 +274,15 @@ const TEXT = {
         .filter(Boolean).join(', '),
     trackingTitle: 'Answer tracking',
     trackingLabel: 'Offer respondents to have their answers counted',
-    trackingHint: 'When saved, the bot explains the tracking to each of them. Nothing is counted for a person until they turn it on themselves (Law 25). Unticking erases all counts.',
+    trackingHint: 'When saved, the bot explains the tracking to each of them. Unless you make it required, nothing is counted for a person until they turn it on themselves (Law 25). Unticking erases all counts.',
+    trackingRequiredLabel: 'Required: count the answers of every respondent who signed the current agreement',
+    trackingRequiredHint: 'The confidentiality agreement mentions this tracking: respondents must sign it again, and counting starts for each of them on the day they sign. No one can stop it. Tell them beforehand: when saved, the bot writes to them. Unticking erases the counts of those who had not chosen it.',
     trackingWhy: 'Why: people write to us when they need help, and the coordinators need to know they really get an answer. The counts are used to schedule people who answer, to help anyone who is struggling, and to withdraw access to conversations from those who no longer take part. They are used for nothing else.',
     tracking: {
       off: 'Answer tracking not turned on',
+      required: 'Tracking is required, as the confidentiality agreement says.',
+      waiting: 'Tracking will start the day you sign the current agreement.',
+      waitingTheirs: 'Tracking waiting for the agreement to be signed',
       offer: 'The coordinators propose to count the conversations received while you are on duty and those you answer. Nothing is counted without your agreement. No message is kept, only the counts, for 60 days. You can stop whenever you like.',
       mine: (answered, received) => received
         ? `You answered ${answered} of ${received} conversation${received > 1 ? 's' : ''}`
@@ -281,7 +293,7 @@ const TEXT = {
       },
       since: (day) => (day ? `since ${day}` : 'past 60 days'),
       levels: { active: 'Answers often', some: 'Answers sometimes', never: 'Never answered', unknown: 'Unknown' },
-      legend: 'Green: at least one conversation in four. Yellow: fewer. Red: none, of at least three. Grey: tracking off, or too few to judge.',
+      legend: 'Green: at least one conversation in four. Yellow: fewer. Red: none, of at least three. Grey: not counted (not turned on or agreement not signed), or too few to judge.',
       whyTitle: 'Why these counts?',
       chip: (label, n) => `${label}: ${n}`,
       start: 'Turn tracking on',
@@ -339,6 +351,8 @@ const TEXT = {
       not_weekly: 'This series is changed one date at a time.',
       partly_done: 'The new hours are saved, but the old ones stayed. Please remove them.',
       invalid_settings: 'Check the blocks: each needs a start and an end, and fixed blocks need at least one.',
+      tracking_required: 'Tracking is required on this line: it cannot be stopped.',
+      agreement_needed: 'The confidentiality agreement has to be set up first.',
       too_many_requests: 'Too many attempts. Wait a few minutes.',
       unknown_person: 'No account with that name. Write it as in Element: @name.',
       not_admitted: 'Admit this person as a respondent first.',
@@ -557,11 +571,14 @@ function renderTracking() {
   const box = $('tracking');
   box.hidden = view === 'team' || !tracking || outsider();
   if (box.hidden) return;
-  const offer = state.self && !tracking.active;
+  const offer = state.self && !tracking.active && !tracking.required;
   box.classList.toggle('offer', offer);
-  const standing = element('p', 'standing', tracking.active ? countsText(tracking, state.self ? t.tracking.mine : t.tracking.theirs) : t.tracking.off);
+  // required: counted from the day the agreement is signed, and no choice to make
+  const idle = tracking.required ? (state.self ? t.tracking.waiting : t.tracking.waitingTheirs) : t.tracking.off;
+  const standing = element('p', 'standing', tracking.active ? countsText(tracking, state.self ? t.tracking.mine : t.tracking.theirs) : idle);
   standing.prepend(dot(tracking.level));
   const parts = [standing];
+  if (tracking.required) parts.push(element('p', null, t.tracking.required));
   // the purpose is said before asking, and stays at hand afterwards
   if (offer) parts.push(element('p', null, t.trackingWhy), element('p', null, t.tracking.offer));
   else if (state.self) {
@@ -569,7 +586,7 @@ function renderTracking() {
     why.append(element('summary', null, t.tracking.whyTitle), element('p', null, t.trackingWhy));
     parts.push(why);
   }
-  if (state.self) {
+  if (state.self && !tracking.required) {
     const button = element('button', 'secondary', tracking.active ? t.tracking.stop : t.tracking.start);
     button.type = 'button';
     button.addEventListener('click', () => setTracking(!tracking.active));
@@ -610,7 +627,7 @@ function renderRespondents() {
     who.append(name);
     if (r.activity) who.append(element('small', idle(r) ? 'todo' : 'fine', activityText(r.activity)));
     if (r.tracking) {
-      const text = r.tracking.active ? countsText(r.tracking, t.tracking.theirs) : t.tracking.off;
+      const text = r.tracking.active ? countsText(r.tracking, t.tracking.theirs) : r.tracking.required ? t.tracking.waitingTheirs : t.tracking.off;
       who.append(element('small', r.tracking.level ? `level ${r.tracking.level}` : 'fine', text));
     }
     const states = element('span', 'states');
@@ -1040,8 +1057,19 @@ function renderAdmin() {
   $('import').hidden = !state.builtin;
   $('settings').elements.mode.value = state.settings.mode;
   $('settings').elements.tracking.checked = state.settings.tracking;
+  $('settings').elements.trackingRequired.checked = state.settings.tracking_required;
+  showRequiredOption();
   $('block-list').replaceChildren(...state.settings.blocks.map(blockRow));
 }
+
+// The requirement only makes sense once the counting is offered at all
+function showRequiredOption() {
+  const { tracking, trackingRequired } = $('settings').elements;
+  if (!tracking.checked) trackingRequired.checked = false;
+  $('tracking-required').hidden = !tracking.checked;
+}
+
+$('settings').elements.tracking.addEventListener('change', showRequiredOption);
 
 $('add-block').addEventListener('click', () => $('block-list').append(blockRow({ label: '', start: '', end: '', days: [] })));
 
@@ -1053,8 +1081,10 @@ $('settings').addEventListener('submit', async (event) => {
     end: row.querySelector('input.end').value,
     days: [...row.querySelectorAll('.weekdays input:checked')].map((box) => Number(box.value)),
   }));
-  const { mode, tracking } = $('settings').elements;
-  const answer = await call('/cedule/api/settings', { line: state.line, mode: mode.value, blocks, tracking: tracking.checked });
+  const { mode, tracking, trackingRequired } = $('settings').elements;
+  const answer = await call('/cedule/api/settings', {
+    line: state.line, mode: mode.value, blocks, tracking: tracking.checked, tracking_required: tracking.checked && trackingRequired.checked,
+  });
   if (!answer.ok) {
     toast(errorText(answer.error));
     return;
