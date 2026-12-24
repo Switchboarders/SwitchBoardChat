@@ -310,6 +310,7 @@ impl Matrix {
                                     if !is_reprocessing_error {
                                         let (my_macro, with_notice) =
                                             deny_list::with_first_contact_notice(
+                                                call_center_id,
                                                 macros::get_no_respondent_macro_text(
                                                     call_center_id,
                                                 ),
@@ -435,6 +436,7 @@ impl Matrix {
                                             if let Some(my_macro) = macro_opt {
                                                 let (my_macro, with_notice) =
                                                     deny_list::with_first_contact_notice(
+                                                        call_center_id,
                                                         my_macro,
                                                         notice_pending,
                                                     );
@@ -515,7 +517,7 @@ impl Matrix {
                                     call_center_id,
                                     parsed_call_center_did,
                                     parsed_caller_did,
-                                    deny_list::first_contact_notice(),
+                                    deny_list::first_contact_notice(call_center_id),
                                 )
                                 .await
                             {

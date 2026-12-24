@@ -90,11 +90,11 @@ pub fn get_help_macro_text(id_call_center: u64) -> String {
     match result {
         Ok(ok) => match ok {
             Some(some) => return some.macro_text,
-            None => return "Our support team's text line. Reply STOP to opt out, START to resume. / Ligne texto de notre équipe. ARRET pour vous désabonner, REPRENDRE pour revenir.".to_string(),
+            None => return crate::deny_list::default_help_reply(id_call_center),
         },
         Err(err) => {
             error!("Database error : {err}");
-            return "Our support team's text line. Reply STOP to opt out, START to resume. / Ligne texto de notre équipe. ARRET pour vous désabonner, REPRENDRE pour revenir.".to_string();
+            return crate::deny_list::default_help_reply(id_call_center);
         }
     }
 }

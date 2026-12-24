@@ -95,6 +95,8 @@ From the voip.ms 10DLC Vetting Checklist (Dec 2026). "Partial" and "Gap" need ac
 
 ## 4. Wording to adapt
 
+In each call center, create macros named `sms_brand` and `sms_help_contact` (or set `SMS_BRAND` and `SMS_HELP_CONTACT`, shared by all call centers) to have the app send the texts below (except the welcome and "no respondent" macros, and a `help` macro, which replaces the default reply).
+
 Replace `{BRAND}` with the name approved for display and `{PHONE}` with the call center's help number. Lengths
 are for a 19-character brand name and `{days}` = 7. In the bilingual texts below, characters such as ê, î, ô or ç are
 outside the basic SMS alphabet, which on some routes lowers the per-segment limit (general SMS behavior, not confirmed

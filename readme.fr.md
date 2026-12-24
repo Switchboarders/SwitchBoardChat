@@ -72,6 +72,7 @@ Le fichier `.env-example` documente chaque variable. En plus des variables oblig
 | `MAS_ADMIN_*` | Client d’administration MAS facultatif; permet au robot de retirer ses propres limites de débit. |
 | `PHONE_ENC_KEY` | **Obligatoire.** 64 caractères hexadécimaux. Chiffre les numéros des appelants (conversations ouvertes) et les mots de passe voip.ms. |
 | `SMS_IDLE_RETENTION_DAYS` | Jours de silence de l’appelant avant la suppression d’une conversation SMS. Défaut : 7. |
+| `SMS_BRAND`, `SMS_HELP_CONTACT` | Nom de l’organisme qui débute chaque texto automatique écrit par le logiciel, et contact donné dans la réponse AIDE par défaut. Facultatif. Par centre d’appels : les macros nommées `sms_brand` et `sms_help_contact` l’emportent. |
 | `ATTENTION_ENABLED`, `ATTENTION_JOIN_WAIT_SECS`, `ATTENTION_HOURLY_MAX`, `ATTENTION_FOLLOWUP_MIN` | Avis et rappels pour les conversations nouvelles ou sans réponse (activés par défaut); les messages de suite d’une conversation prise en charge ne sont rappelés qu’après 10 minutes. Voir [docs/fr/respondent-notifications.md](docs/fr/respondent-notifications.md). |
 | `WEB_ALLOWED_ORIGINS` | Sites Web autorisés à utiliser le module de clavardage Web (séparés par des virgules, p. ex. `https://myorg.ca`). Le clavardage Web est désactivé tant que cette variable est vide. |
 | `WEB_CALL_CENTER_ID` | Centre d’appels dont les répondants répondent aux clavardages Web. Le clavardage Web est désactivé tant que cette variable est vide. |

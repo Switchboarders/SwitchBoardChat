@@ -105,6 +105,8 @@ soumission.
 
 ## 4. Formulations à adapter
 
+Dans chaque centre d'appels, créez des macros nommées `sms_brand` et `sms_help_contact` (ou réglez `SMS_BRAND` et `SMS_HELP_CONTACT`, communs à tous les centres) pour que le logiciel envoie ces textes (sauf les macros d'accueil et « aucun répondant », et une macro `help`, qui remplace la réponse par défaut).
+
 Remplacez `{BRAND}` par le nom approuvé pour l'affichage et `{PHONE}` par le numéro d'aide du centre d'appels. Les
 longueurs sont pour un nom de marque de 19 caractères et `{days}` = 7. Dans les textes bilingues ci-dessous, des
 caractères comme ê, î, ô ou ç sortent de l'alphabet SMS de base, ce qui, sur certaines routes, réduit la limite par

@@ -384,7 +384,7 @@ async fn run_command(
                     call_center_id,
                     call_center_did,
                     caller_did,
-                    deny_list::RESPONDENT_OPT_OUT_REPLY.to_string(),
+                    deny_list::respondent_opt_out_reply(call_center_id),
                 )
                 .await;
                 deny_list::ROOM_NOTICE_RESPONDENT_OPT_OUT
