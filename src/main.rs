@@ -103,12 +103,11 @@ async fn main() -> anyhow::Result<()> {
     // Optional test to voip.ms (if this does not work, nothing work...) For initial install only
     let voiptext = VoipMs::new();
     info!("Testing voip.ms connection for admin user");
+    // Only a warning: the bridge must still start (web chat, Matrix, queued SMS) while voip.ms is unreachable
     match timeout(Duration::from_millis(2000), voiptext.test_connection(1)).await {
-        Ok(answer) => {
-            if !answer.expect("Database or Network issue while testing voip.ms") {
-                error!("Voip.ms not working");
-            }
-        }
+        Ok(Ok(true)) => {}
+        Ok(Ok(false)) => error!("Voip.ms not working"),
+        Ok(Err(err)) => error!("Database or Network issue while testing voip.ms: {err:#}"),
         Err(err) => {
             error!("Timeout elapsed while testing voip.ms connection {}", err);
         }
