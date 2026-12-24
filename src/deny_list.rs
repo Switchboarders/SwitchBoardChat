@@ -32,8 +32,8 @@ fn setting(name: &str) -> Option<String> {
     std::env::var(name).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
 }
 
-/// A setting of one call center: the text of its macro of that name (managed like any macro,
-/// from SwitchBoard), else the environment variable, shared by every call center of the server
+/// A setting of one call center: the text of its macro carrying that tag, or else that name
+/// (managed like any macro, from SwitchBoard), else the environment variable, shared by every call center of the server
 fn call_center_setting(call_center_id: u64, macro_name: &str, variable: &str) -> Option<String> {
     let macros = DbManager::new()
         .get_all_macros_by_call_center_id(&call_center_id)
@@ -45,9 +45,10 @@ fn call_center_setting(call_center_id: u64, macro_name: &str, variable: &str) ->
 }
 
 fn macro_setting(macros: &[Macro], name: &str) -> Option<String> {
-    macros
-        .iter()
-        .find(|m| crate::macros::format_macro_name(m.macro_name.clone()) == name)
+    let tagged = macros.iter().find(|m| m.macro_tags.as_deref() == Some(name));
+    let named = || macros.iter().find(|m| crate::macros::format_macro_name(m.macro_name.clone()) == name);
+    tagged
+        .or_else(named)
         .map(|m| m.macro_text.trim().to_string())
         .filter(|text| !text.is_empty())
 }
@@ -299,6 +300,9 @@ mod tests {
         let macros = [a_macro("salut", "Bonjour"), a_macro("SMS_Brand", " AA Québec\n")];
         assert_eq!(macro_setting(&macros, "sms_brand"), Some("AA Québec".to_string()));
         assert_eq!(macro_setting(&macros, "sms_help_contact"), None);
+        let mut tagged = a_macro("contact", "info@example.org");
+        tagged.macro_tags = Some("sms_help_contact".into());
+        assert_eq!(macro_setting(&[tagged], "sms_help_contact"), Some("info@example.org".to_string()));
         assert_eq!(macro_setting(&[a_macro("sms_brand", "  ")], "sms_brand"), None);
     }
 

@@ -67,7 +67,7 @@ The `.env-example` file documents every variable. Besides the required ones:
 | `MAS_ADMIN_*` | Optional MAS admin client, lets the bot remove its own rate limits. |
 | `PHONE_ENC_KEY` | **Required.** 64 hex characters. Encrypts caller numbers (open conversations) and voip.ms passwords. |
 | `SMS_IDLE_RETENTION_DAYS` | Days of caller silence before an SMS conversation is deleted. Default 7. |
-| `SMS_BRAND`, `SMS_HELP_CONTACT` | Organization name that starts every automatic SMS written by the app, and the contact given in the default HELP reply. Optional. Per call center: macros named `sms_brand` and `sms_help_contact` win over these. |
+| `SMS_BRAND`, `SMS_HELP_CONTACT` | Organization name that starts every automatic SMS written by the app, and the contact given in the default HELP reply. Optional. Per call center: macros tagged (or named) `sms_brand` and `sms_help_contact` win over these. |
 | `ATTENTION_ENABLED`, `ATTENTION_JOIN_WAIT_SECS`, `ATTENTION_HOURLY_MAX`, `ATTENTION_FOLLOWUP_MIN` | Ping and reminders for new / unanswered conversations (default on); follow-ups in an answered conversation are reminded after 10 minutes only. See [docs/respondent-notifications.md](docs/respondent-notifications.md). |
 | `WEB_ALLOWED_ORIGINS` | Websites allowed to use the web chat widget (comma separated, e.g. `https://myorg.ca`). Web chat is off while empty. |
 | `WEB_CALL_CENTER_ID` | Call center whose respondents answer web chats. Web chat is off while empty. |
