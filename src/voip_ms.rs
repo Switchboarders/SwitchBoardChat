@@ -269,14 +269,19 @@ pub const SMS_MAX_CHARS: usize = 160;
 
 /// Splits a message into SMS-sized parts, cutting between words when possible
 fn split_sms(message: &str) -> Vec<String> {
+    split_text(message, SMS_MAX_CHARS)
+}
+
+/// Splits a message into parts of at most `max` characters, cutting between words when possible
+pub fn split_text(message: &str, max: usize) -> Vec<String> {
     let mut parts = Vec::new();
     let mut rest: Vec<char> = message.trim().chars().collect();
-    while rest.len() > SMS_MAX_CHARS {
-        let cut = rest[..=SMS_MAX_CHARS]
+    while rest.len() > max {
+        let cut = rest[..=max]
             .iter()
             .rposition(|c| c.is_whitespace())
             .filter(|&i| i > 0)
-            .unwrap_or(SMS_MAX_CHARS);
+            .unwrap_or(max);
         parts.push(rest[..cut].iter().collect::<String>().trim_end().to_string());
         rest = rest[cut..].iter().collect::<String>().trim_start().chars().collect();
     }

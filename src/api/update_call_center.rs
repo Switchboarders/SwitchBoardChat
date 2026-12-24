@@ -9,7 +9,7 @@ use tracing::warn;
 pub async fn update_call_center(
     privilege_level: u64,
     requester_token: &str,
-    payload: serde_json::Value,
+    mut payload: serde_json::Value,
 ) -> Json<ReturnQuery> {
     let does_user_has_permission =
         super::does_user_have_permission(privilege_level, &payload, &requester_token);
@@ -22,6 +22,11 @@ pub async fn update_call_center(
             return err;
         }
     }
+    // Another provider than voip.ms: its identifier and secret take the place of the voip.ms ones
+    let provider_account = match super::use_provider_fields(&mut payload) {
+        Ok(account) => account,
+        Err(refusal) => return refusal,
+    };
     if let Some(voip_ms_username_value) = payload.get("voip_ms_username")
         && let Some(voip_ms_api_password_value) = payload.get("voip_ms_api_password")
         && let Some(call_center_did_value) = payload.get("call_center_did")
@@ -122,6 +127,10 @@ pub async fn update_call_center(
         match update_result {
             Ok(ok) => {
                 if ok {
+                    if let Err(err) = db_manager.set_call_center_provider(api_token, provider_account.as_ref()) {
+                        warn!("Database error while recording the provider: {err}");
+                        return super::return_query(QueryStatus::Error, "Error with SBChat database".to_string(), "".to_string());
+                    }
                     return super::return_query(
                         QueryStatus::Success,
                         format!("Token for {} properly updated", voip_ms_username),

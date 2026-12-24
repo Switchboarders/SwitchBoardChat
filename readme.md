@@ -6,6 +6,8 @@ This README explains how to deploy **SwitchBoardChat** on a VPS (recommended) or
 
 > **Quick install:** `scripts/install.sh` does steps 3 to 5 below in one go (after cloning), also non-interactively: see [docs/install.md](docs/install.md).
 
+> **Texting providers:** voip.ms, or Twilio, SignalWire, Telnyx and Plivo (these four are not yet tried with their real APIs). The provider is chosen per call center in SwitchBoard, which also shows the webhook address to enter at the provider. Costs and setup: [SwitchBoard's PROVIDERS.md](https://github.com/Switchboarders/SwitchBoard/blob/main/PROVIDERS.md#english).
+
 > **Important:** You need your **own Matrix Synapse server** with **Matrix Authentication Service (MAS)**. Modern Matrix clients require MAS for end‑to‑end encryption. DO NOT use `matrix.org` — its rate limits will cause crashes.
 
 ---

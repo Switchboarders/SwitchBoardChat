@@ -21,6 +21,7 @@ mod room_purge;
 mod room_commands;
 mod rooms;
 mod schedule;
+mod sms;
 mod toqueuemanager;
 mod userroom;
 mod utils;

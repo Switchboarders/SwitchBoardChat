@@ -23,6 +23,7 @@ obligations de protection des renseignements personnels (conservation, effacemen
 | Point d’entrée | Appelant | Authentification | Limites |
 |---|---|---|---|
 | `GET /voip_api` (port 3443, TLS) | Webhook SMS de voip.ms | `sbchatapikey` dans l’URL (empreinte du jeton d’API du centre d’appel) | Clé vérifiée avant la mise en file; 20 mauvaises clés en 10 min d’une même adresse → refusée 10 min; délai de 30 s |
+| `POST /sms_api/{fournisseur}` (port 3443, TLS) | Webhook de textos de Twilio, SignalWire, Telnyx ou Plivo (pas encore essayés avec leur API réelle) | `sbchatapikey` dans l’URL, le fournisseur du centre d’appel et la signature de la requête par le fournisseur | Corps de 32 Kio; mauvaises clés limitées comme pour `/voip_api` |
 | `POST /sbchat_api` | Interface d’administration SwitchBoard | `Authorization: Bearer <jeton du centre d’appel>`; niveaux de privilège par commande | Jeton vérifié avant la lecture du corps; corps de 64 Kio; 20 mauvais jetons → refusée; délai de 300 s |
 | `/web/*` | Navigateurs des visiteurs (widget) | Jeton de session (48 caractères aléatoires, témoin ou en-tête); `Origin` doit figurer dans `WEB_ALLOWED_ORIGINS` | Corps de 8 Kio, longueur des messages, sessions par IP par heure, preuve de travail en cas d’attaque, bannissements, 4 flux par session |
 | Salles Matrix | Répondants | Compte Matrix, présence dans la liste des répondants du centre d’appel | Seul le robot peut inviter (niveau de pouvoir 100) |
@@ -35,7 +36,8 @@ Tous les ports : au plus 256 requêtes traitées à la fois, en-têtes reçus en
   `X-Forwarded-For` n’est cru que sur ce port et seulement depuis les adresses de `TRUSTED_PROXIES`;
   liez-le à une adresse privée avec `HTTP_BIND`. Voir [reverse-proxy.md](reverse-proxy.md).
 - **Le port 3443** utilise par défaut un certificat autosigné (voip.ms l’accepte). Placez un vrai certificat
-  devant s’il est appelé par autre chose.
+  devant s’il est appelé par autre chose : les autres fournisseurs en exigent un. La signature porte sur
+  `https://`, l’en-tête `Host` et l’adresse reçue : un mandataire inverse doit conserver `Host`.
 - **Clé du webhook voip.ms** : quiconque connaît l’URL `/voip_api` d’un centre d’appel peut injecter des
   textes qui semblent venir de n’importe quel numéro. Traitez cette URL comme un secret; régénérer le jeton
   d’API du centre d’appel la change.

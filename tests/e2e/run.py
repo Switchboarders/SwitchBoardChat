@@ -13,6 +13,7 @@ import time
 
 import lib
 import schedule
+import sms
 from lib import (BRIDGE, COMPOSE, DOCTOR, REPO, SERVER, WORK, Report, Sim, Visitor, bridge_logs, bridge_running, compose,
                  in_synapse_image, register, seed_call_center, sh, start_synapse, synapse_config)
 
@@ -794,6 +795,7 @@ SCENARIOS = {
     "incident": sc_incident,
     "no_respondent": sc_no_respondent,
     "schedule": lambda: schedule.run(R, STATE),
+    "sms_providers": lambda: sms.run(R, STATE),
 }
 
 

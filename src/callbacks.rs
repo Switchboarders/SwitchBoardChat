@@ -7,7 +7,6 @@ use crate::room_commands::{self, RoomCommand};
 use crate::schedule;
 use crate::web_chat;
 use crate::verification::UserVerificationHandler;
-use crate::voip_ms::VoipMs;
 use crate::{macros, rooms};
 
 use crate::persistent_session::MyRoomMessageContext;
@@ -256,10 +255,7 @@ pub async fn on_room_message(
         match my_macro_result {
             Ok(Some(my_macro)) => {
                 // Message the macro via sms and put it in the conversation if successful
-                let voip_ms = VoipMs::new();
-                let voip_ms_result = voip_ms
-                    .send_sms(call_center_id, call_center_did, caller_did, my_macro.macro_text.clone())
-                    .await;
+                let voip_ms_result = crate::sms::send_sms(call_center_id, call_center_did, caller_did, my_macro.macro_text.clone()).await;
                 match voip_ms_result {
                     Ok(_) => {
                         reply(
@@ -270,11 +266,11 @@ pub async fn on_room_message(
                         .await;
                     }
                     Err(err) => {
-                        error!("Error while sending sms macro via voip.ms : {:?}", err);
+                        error!("Error while sending sms macro : {:?}", err);
                         reply(
                             &client,
                             room.room_id().as_str(),
-                            &format!("Macro {macro_name} non envoyé. \nProblème de connexion avec voip.ms."),
+                            &format!("Macro {macro_name} non envoyé. \nProblème de connexion avec {}.", crate::sms::label(call_center_id)),
                         )
                         .await;
                     }
@@ -290,12 +286,8 @@ pub async fn on_room_message(
         }
     } else {
         // This is a message to send back via sms
-        let voip_ms = VoipMs::new();
-        let voip_ms_result = voip_ms
-            .send_sms(call_center_id, call_center_did, caller_did, text_content.body)
-            .await;
-        if let Err(err) = voip_ms_result {
-            error!("Error while sending sms via voip.ms : {:?}", err);
+        if let Err(err) = crate::sms::send_sms(call_center_id, call_center_did, caller_did, text_content.body).await {
+            error!("Error while sending sms : {:?}", err);
         }
     }
 

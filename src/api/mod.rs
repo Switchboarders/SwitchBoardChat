@@ -264,3 +264,16 @@ mod tests {
         assert_eq!(complete_user_id("@bob:other.org", "example.org"), "@bob:other.org");
     }
 }
+
+/// The provider fields of a call center request, if any. For another provider than voip.ms, the account and
+/// secret are put where the voip.ms username and password are read, so both are stored the same way.
+fn use_provider_fields(payload: &mut serde_json::Value) -> Result<Option<crate::sms::ProviderAccount>, Json<ReturnQuery>> {
+    let did = payload.get("call_center_did").and_then(|v| v.as_str()).unwrap_or_default();
+    let account = crate::sms::account_from_payload(payload, did)
+        .map_err(|reason| return_query(QueryStatus::Error, reason.to_string(), "".to_string()))?;
+    if let Some(account) = &account {
+        payload["voip_ms_username"] = account.account.clone().into();
+        payload["voip_ms_api_password"] = account.secret.clone().into();
+    }
+    Ok(account)
+}

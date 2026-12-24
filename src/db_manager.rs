@@ -1,4 +1,5 @@
 use crate::fromqueuemanager::FromQueueManagerEntry;
+use crate::sms::{Provider, ProviderAccount};
 use crate::toqueuemanager::ToQueueManagerEntry;
 use crate::{crypto, web_server::QueryParams};
 
@@ -386,6 +387,10 @@ impl DbManager {
         Self::add_column_if_missing(&conn, "denied_did", "denied_by", "text")?;
         // Call centers without voip.ms (web chat only) are identified by SwitchBoard's reference instead
         Self::add_column_if_missing(&conn, "call_center", "committee_ref", "text")?;
+        // Providers other than voip.ms (src/sms): their account identifier and secret are kept in the voip.ms columns
+        Self::add_column_if_missing(&conn, "call_center", "fournisseur", "text default 'voipms'")?;
+        Self::add_column_if_missing(&conn, "call_center", "fournisseur_espace", "text default ''")?;
+        Self::add_column_if_missing(&conn, "call_center", "cle_verification", "text default ''")?;
         // Websites linked to a call center by a pairing code (web chat), and the one-time codes
         conn.execute(
             "create table if not exists web_site (
@@ -455,6 +460,49 @@ impl DbManager {
     // ========================================
     // CALL CENTER MANAGEMENT METHODS
     // ========================================
+
+    /// The telephony account of a call center, whatever its provider
+    pub fn get_provider_account(&self, call_center_id: u64) -> anyhow::Result<ProviderAccount> {
+        let conn = Connection::open(&self.path)?;
+        let account = conn.query_row(
+            "SELECT fournisseur, voip_ms_username, voip_ms_api_password, fournisseur_espace, cle_verification
+             FROM call_center WHERE id_call_center = ?1",
+            params![call_center_id],
+            |row| {
+                let name: Option<String> = row.get(0)?;
+                let text = |i: usize| row.get::<_, Option<String>>(i).map(Option::unwrap_or_default);
+                Ok((name, text(1)?, text(2)?, text(3)?, text(4)?))
+            },
+        )?;
+        let (name, account_id, secret, space, verification_key) = account;
+        let name = name.unwrap_or_default();
+        let provider = if name.is_empty() {
+            Provider::VoipMs
+        } else {
+            Provider::from_name(&name).ok_or_else(|| anyhow::anyhow!("Unknown provider of call center {call_center_id}"))?
+        };
+        Ok(ProviderAccount {
+            provider,
+            account: account_id,
+            secret: crypto::open_secret(&secret),
+            space,
+            verification_key: crypto::open_secret(&verification_key),
+        })
+    }
+
+    /// Which provider the account of the call center holding this token belongs to. None: voip.ms.
+    pub fn set_call_center_provider(&self, api_token: &str, account: Option<&ProviderAccount>) -> anyhow::Result<()> {
+        let conn = Connection::open(&self.path)?;
+        let (name, space, key) = match account {
+            Some(account) => (account.provider.name(), account.space.as_str(), crypto::seal_secret(&account.verification_key)),
+            None => (Provider::VoipMs.name(), "", String::new()),
+        };
+        conn.execute(
+            "UPDATE call_center SET fournisseur = ?1, fournisseur_espace = ?2, cle_verification = ?3 WHERE sb_chat_api_token_hashed = ?4",
+            params![name, space, key, crypto::hash_token(api_token)],
+        )?;
+        Ok(())
+    }
 
     /// Retrieves call center credentials by ID
     pub fn get_call_center_credentials(

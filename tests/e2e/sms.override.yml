@@ -1,0 +1,19 @@
+# Only for the "sms_providers" scenario (sms.py): the providers' host names lead to a fake of their APIs, trusted
+# through a test certificate authority, and texting is not muted. The fake certificate authority is the only one the
+# bridge trusts then: nothing can reach a real provider with these settings.
+services:
+  fakesms:
+    image: matrixdotorg/synapse:v1.162.0
+    entrypoint: ["python3", "/fake/fakesms.py"]
+    volumes:
+      - ./fakesms.py:/fake/fakesms.py:ro
+      - ./.work/fakesms:/data
+    networks:
+      default:
+        aliases: [api.twilio.com, banc.signalwire.com, api.telnyx.com, api.plivo.com]
+  bridge:
+    environment:
+      MUTE_VOIPMS_REQUEST: "false"
+      SSL_CERT_FILE: /e2e/ca.pem
+    volumes:
+      - ./.work/fakesms/ca.pem:/e2e/ca.pem:ro

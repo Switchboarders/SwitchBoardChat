@@ -4,7 +4,9 @@ use crate::crypto::hash_token;
 use crate::db_manager::DbManager;
 use anyhow::anyhow;
 use axum::extract::DefaultBodyLimit;
-use axum::extract::State;
+use axum::extract::{OriginalUri, Path, State};
+use axum::http::Uri;
+use crate::sms::{Provider, webhook};
 use axum::routing::get;
 use axum::routing::post;
 use axum::{
@@ -109,6 +111,8 @@ impl WebServer {
             .layer(TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, API_REQUEST_TIMEOUT));
         let end_points: Router = Router::new()
             .route("/voip_api", get(handle_voip_api_query_params))
+            // texts received by the other providers (src/sms): signed POST requests
+            .route("/sms_api/:fournisseur", post(handle_sms_api).layer(DefaultBodyLimit::max(SMS_WEBHOOK_BODY_MAX)))
             .layer(TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, REQUEST_TIMEOUT))
             .merge(api_routes)
             .merge(web_routes)
@@ -256,6 +260,8 @@ static VOIP_KEY_FAILURES: std::sync::LazyLock<FailureLimiter> =
 static API_TOKEN_FAILURES: std::sync::LazyLock<FailureLimiter> =
     std::sync::LazyLock::new(|| FailureLimiter::new("Admin API"));
 
+/// Largest signed webhook accepted (a long text with its envelope)
+const SMS_WEBHOOK_BODY_MAX: usize = 32 * 1024;
 /// Largest admin API request accepted (a respondent list or a broadcast fits easily)
 const SBCHAT_API_BODY_MAX: usize = 64 * 1024;
 /// Handlers answering a browser or voip.ms must answer within this time
@@ -298,6 +304,11 @@ async fn handle_voip_api_query_params(
     };
     let known = tokio::task::spawn_blocking(move || DbManager::new().get_call_center_id_by_hashed_token(key)).await;
     match known {
+        // A call center of another provider only takes its signed requests (/sms_api)
+        Ok(Ok(Some((call_center_id, _)))) if !uses_voip_ms(call_center_id).await => {
+            VOIP_KEY_FAILURES.note_failure(ip, now);
+            return (StatusCode::FORBIDDEN, "forbidden");
+        }
         Ok(Ok(Some(_))) => {}
         Ok(Ok(None)) => {
             VOIP_KEY_FAILURES.note_failure(ip, now);
@@ -313,6 +324,11 @@ async fn handle_voip_api_query_params(
         }
     }
 
+    queue_text(&state, params).await
+}
+
+/// Hands a received text to the Matrix side
+async fn queue_text(state: &AppState, params: QueryParams) -> (StatusCode, &'static str) {
     // Wait for room in the queue (a burst of real texts), but not forever
     match tokio::time::timeout(std::time::Duration::from_secs(20), state.tx.send(params)).await {
         Ok(Ok(())) => (StatusCode::OK, "ok"),
@@ -324,6 +340,95 @@ async fn handle_voip_api_query_params(
             error!("SMS webhook: queue full for 20 s, text not queued");
             (StatusCode::SERVICE_UNAVAILABLE, "busy")
         }
+    }
+}
+
+/// False when the call center uses another provider (a database error counts as voip.ms: the key was right)
+async fn uses_voip_ms(call_center_id: u64) -> bool {
+    tokio::task::spawn_blocking(move || DbManager::new().get_provider_account(call_center_id))
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .is_none_or(|account| account.provider == Provider::VoipMs)
+}
+
+/// The address the provider called, which its signature covers. It is always https: TLS is ours or the reverse proxy's.
+fn public_url(headers: &HeaderMap, uri: &Uri) -> Option<String> {
+    let host = headers
+        .get(axum::http::header::HOST)
+        .and_then(|value| value.to_str().ok())
+        .or_else(|| uri.authority().map(|authority| authority.as_str()))?;
+    Some(format!("https://{host}{}", uri.path_and_query()?.as_str()))
+}
+
+/// Texts received by Twilio, SignalWire, Telnyx or Plivo: the key in the address, then the provider's signature
+async fn handle_sms_api(
+    State(state): State<Arc<AppState>>,
+    axum::extract::ConnectInfo(addr): axum::extract::ConnectInfo<SocketAddr>,
+    Path(name): Path<String>,
+    OriginalUri(uri): OriginalUri,
+    Query(params): Query<QueryParams>,
+    headers: HeaderMap,
+    body: axum::body::Bytes,
+) -> (StatusCode, [(axum::http::HeaderName, &'static str); 1], &'static str) {
+    let reply = |status: StatusCode, content_type: &'static str, text: &'static str| {
+        (status, [(axum::http::header::CONTENT_TYPE, content_type)], text)
+    };
+    let refuse = |status: StatusCode, text: &'static str| reply(status, "text/plain; charset=utf-8", text);
+    let now = std::time::Instant::now();
+    let ip = addr.ip();
+    if VOIP_KEY_FAILURES.blocked(ip, now) {
+        return refuse(StatusCode::TOO_MANY_REQUESTS, "too many requests");
+    }
+    let forbidden = || {
+        VOIP_KEY_FAILURES.note_failure(ip, now);
+        refuse(StatusCode::FORBIDDEN, "forbidden")
+    };
+    let Some(provider) = Provider::from_name(&name).filter(|p| *p != Provider::VoipMs) else {
+        return forbidden();
+    };
+    let Some(key) = params.sbchatapikey.clone().filter(|k| !k.is_empty() && k.len() <= 128) else {
+        return forbidden();
+    };
+    let lookup = key.clone();
+    let found = tokio::task::spawn_blocking(move || {
+        let db_manager = DbManager::new();
+        match db_manager.get_call_center_id_by_hashed_token(lookup)? {
+            Some((call_center_id, _)) => db_manager.get_provider_account(call_center_id).map(Some),
+            None => Ok(None),
+        }
+    })
+    .await;
+    let account = match found {
+        Ok(Ok(Some(account))) if account.provider == provider => account,
+        Ok(Ok(_)) => return forbidden(),
+        Ok(Err(err)) => {
+            error!("SMS webhook: database error while checking the key: {err}");
+            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "error");
+        }
+        Err(err) => {
+            error!("SMS webhook: key check task failed: {err}");
+            return refuse(StatusCode::INTERNAL_SERVER_ERROR, "error");
+        }
+    };
+    let signed = public_url(&headers, &uri)
+        .is_some_and(|url| webhook::signature_is_valid(&account, &url, &headers, &body, chrono::Utc::now().timestamp()));
+    if !signed {
+        tracing::warn!("SMS webhook: missing or wrong {name} signature, text refused");
+        return forbidden();
+    }
+    let timestamp = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+    if let Some(text) = webhook::read_text(provider, &body, &key, timestamp) {
+        let (status, message) = queue_text(&state, text).await;
+        if status != StatusCode::OK {
+            return refuse(status, message);
+        }
+    }
+    // Twilio and SignalWire read the answer as XML: an empty response does nothing
+    if matches!(provider, Provider::Twilio | Provider::SignalWire) {
+        reply(StatusCode::OK, "text/xml; charset=utf-8", "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response></Response>")
+    } else {
+        refuse(StatusCode::OK, "ok")
     }
 }
 

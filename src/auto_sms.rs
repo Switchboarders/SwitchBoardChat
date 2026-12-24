@@ -1,7 +1,6 @@
 // Automatic SMS: messages the app sends on its own (no human pressed send).
 // Every one of them goes through `send` so that an automated sender on the other
 // end (auto-responder, another bot) can never ping-pong with us forever.
-use crate::VoipMs;
 use crate::db_manager::DbManager;
 use chrono::Utc;
 use tracing::{error, info};
@@ -98,10 +97,7 @@ pub async fn send(
         error!("Database error, automatic SMS {kind:?} not sent : {err}");
         return false;
     }
-    match VoipMs::new()
-        .send_sms(call_center_id, call_center_did, caller_did, message)
-        .await
-    {
+    match crate::sms::send_sms(call_center_id, call_center_did, caller_did, message).await {
         Ok(_) => info!("Automatic SMS {kind:?} sent to {}", crate::crypto::short_id(caller_did)),
         // Non critical error
         Err(err) => error!("Automatic SMS {kind:?} not sent to {} : {err}", crate::crypto::short_id(caller_did)),

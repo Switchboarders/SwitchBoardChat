@@ -47,6 +47,7 @@ const MAX_RESEND_ATTEMPTS: u32 = 10;
 const MAX_RESEND_AGE_SECS: i64 = 3600;
 const RESEND_ATTEMPT_PREFIX: &str = "Resend attempt ";
 const GAVE_UP_ATTEMPTS: &str = "Gave up: too many resend attempts";
+use crate::sms::send::{Delivery, PROVIDER_REFUSED};
 const GAVE_UP_TOO_OLD: &str = "Gave up: message too old to resend";
 const CANCELLED_OPTED_OUT: &str = "Cancelled: caller opted out";
 
@@ -92,6 +93,7 @@ impl ToQueueManager {
         let do_not_resend = vec![
             "Processing",
             "Voip.ms return error",
+            PROVIDER_REFUSED,
             "Test mode",
             GAVE_UP_ATTEMPTS,
             GAVE_UP_TOO_OLD,
@@ -175,6 +177,29 @@ impl ToQueueManager {
                                 "To Queue Item with id {} not resent: {level}",
                                 queue_item.id_to_voipms_queue
                             );
+                            continue;
+                        }
+                        // A text of another provider than voip.ms is sent by sms/send.rs
+                        if let Some(delivery) = crate::sms::send::resend(&queue_item.send_message_url).await {
+                            let id = id_to_voipms_queue;
+                            let result = match delivery {
+                                Delivery::Sent => {
+                                    info!("To Queue Item with id {} removed from queue.", queue_item.id_to_voipms_queue);
+                                    db_manager.remove_to_voip_ms_queue_item(id)
+                                }
+                                Delivery::Refused(reason) => {
+                                    error!("To Queue Item with id {} refused: {reason}", queue_item.id_to_voipms_queue);
+                                    db_manager.change_processing_level_to_voip_ms_queue_item(id, PROVIDER_REFUSED.to_string(), reason)
+                                }
+                                // Stays in the queue with its attempt count
+                                Delivery::Retry(reason) => {
+                                    error!("Error : {reason}");
+                                    Ok(())
+                                }
+                            };
+                            if let Err(err) = result {
+                                error!("Database error : {err}");
+                            }
                             continue;
                         }
                         // Send web request (the queued url has no password: add it back)

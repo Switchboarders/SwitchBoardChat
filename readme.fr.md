@@ -7,6 +7,8 @@ constructions locales pour un déploiement à distance.
 
 > **Installation rapide :** `scripts/install.sh` fait les étapes 3 à 5 ci-dessous d’un coup (après le clonage), aussi sans interaction : voir [docs/fr/install.md](docs/fr/install.md).
 
+> **Fournisseurs de textos :** voip.ms, ou Twilio, SignalWire, Telnyx et Plivo (ces quatre n’ont pas encore été essayés avec leur API réelle). Le fournisseur se choisit par centre d’appels dans SwitchBoard, qui affiche aussi l’adresse de webhook à inscrire chez le fournisseur. Coûts et mise en service : [PROVIDERS.md de SwitchBoard](https://github.com/Switchboarders/SwitchBoard/blob/main/PROVIDERS.md#francais).
+
 > **Important :** il vous faut **votre propre serveur Matrix Synapse** avec **Matrix Authentication
 > Service (MAS)**. Les clients Matrix modernes exigent MAS pour le chiffrement de bout en bout.
 > N’utilisez PAS `matrix.org` : ses limites de débit provoqueraient des pannes.

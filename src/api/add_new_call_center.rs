@@ -8,7 +8,7 @@ use serde_json::json;
 pub async fn add_new_call_center(
     privilege_level: u64,
     requester_token: &str,
-    payload: serde_json::Value,
+    mut payload: serde_json::Value,
 ) -> Json<ReturnQuery> {
     if privilege_level < 100 {
         tracing::warn!("Privilege level is too low");
@@ -20,6 +20,12 @@ pub async fn add_new_call_center(
     }
     let incoming_privilege_level = privilege_level;
     let db_manager = DbManager::new();
+
+    // Another provider than voip.ms: its identifier and secret take the place of the voip.ms ones
+    let provider_account = match super::use_provider_fields(&mut payload) {
+        Ok(account) => account,
+        Err(refusal) => return refusal,
+    };
 
     // Without voip.ms (a committee that only uses the web chat): no username, password or DID, and
     // SwitchBoard's reference of the committee identifies the call center instead
@@ -121,7 +127,7 @@ pub async fn add_new_call_center(
             }
         }
 
-        if !EmailAddress::is_valid(voip_ms_username) {
+        if provider_account.is_none() && !EmailAddress::is_valid(voip_ms_username) {
             return super::return_query(
                 QueryStatus::Error,
                 "voip_ms_username not a valid email".to_string(),
@@ -145,6 +151,13 @@ pub async fn add_new_call_center(
             renew_api_token,
         ) {
             Ok(result) => {
+                if let Err(err) = db_manager.set_call_center_provider(&result.0, provider_account.as_ref()) {
+                    return super::return_query(
+                        QueryStatus::Error,
+                        format!("Error while creating call center (db issue) {err}"),
+                        "".to_string(),
+                    );
+                }
                 return super::return_query(QueryStatus::Success, result.1, result.0);
             }
             Err(err) => {
